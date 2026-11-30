@@ -1,39 +1,37 @@
 import { NextResponse } from "next/server";
-import { NextRequest } from "next/server";
-import { authClient } from "./lib/auth";
+import type { NextRequest } from "next/server";
 
-export async function proxy(request: NextRequest) {
-  // Get the user from the server-side auth-client helper
-  // const {data, error} = await authClient.getSession()
-  // const { pathname } = request.nextUrl;
+// Routes that require an authenticated session.
+const PROTECTED_ROUTES = ["/analyze", "/history", "/result"];
 
+// Routes that should send an already-authenticated user to the dashboard.
+const AUTH_ROUTES = ["/login", "/signup"];
 
-  // const isAuthenticated = !!data?.user && !error;
+function matchesRoute(pathname: string, route: string) {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
 
-  // console.log("Proxy middleware - isAuthenticated:", isAuthenticated, data, error);
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const token = request.cookies.get("auth_token")?.value;
+  const isAuthenticated = Boolean(token);
 
-  // // Routes that are accessible to everyone
-  // const publicRoutes = ["/login", "/register"];
-  // // Routes that are only for authenticated users
-  // const protectedRoutes = ["/dashboard"]; // Add other protected routes here
+  const isProtected = PROTECTED_ROUTES.some((route) =>
+    matchesRoute(pathname, route)
+  );
+  const isAuthRoute = AUTH_ROUTES.includes(pathname);
 
-  // const isPublicRoute = publicRoutes.includes(pathname);
+  if (isProtected && !isAuthenticated) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
 
-  // if (isPublicRoute && isAuthenticated) {
-  //   // If user is authenticated and tries to access login/register, redirect to dashboard
-  //   return NextResponse.redirect(new URL("/dashboard", request.url));
-  // }
+  if (isAuthRoute && isAuthenticated) {
+    return NextResponse.redirect(new URL("/analyze", request.url));
+  }
 
-  // if (!isPublicRoute && !isAuthenticated) {
-  //   // If user is not authenticated and tries to access a protected route, redirect to login
-  //   return NextResponse.redirect(new URL("/login", request.url));
-  // }
-
-  // Allow the request to continue
   return NextResponse.next();
 }
 
-// See "Matching Paths" below to learn more
 export const config = {
   matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
 };
