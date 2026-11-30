@@ -39,15 +39,9 @@ export default function HistoryPage() {
 
     // Apply sorting
     if (sortBy === "Newest") {
-      processed.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+      processed.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     } else if (sortBy === "Oldest") {
-      processed.sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      );
+      processed.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     }
 
     // Highlight the first item
@@ -79,12 +73,12 @@ export default function HistoryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden flex items-center justify-center">
+      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#06060A]">
         <ParticleCanvas />
         <div className="relative z-20">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-400"></div>
-            <p className="text-white mt-4">Loading...</p>
+            <div className="inline-block h-12 w-12 animate-spin rounded-full border-t-2 border-b-2 border-cyan-400"></div>
+            <p className="mt-4 text-white">Loading...</p>
           </div>
         </div>
       </div>
@@ -92,7 +86,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden">
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#06060A]">
       {/* particles */}
       <ParticleCanvas />
 
@@ -102,7 +96,7 @@ export default function HistoryPage() {
 
         {/* main content */}
         <div className="px-8 py-12">
-          <div className="max-w-7xl mx-auto">
+          <div className="mx-auto max-w-7xl">
             {/* Header with search and sort */}
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <h1 className="text-3xl font-bold text-white">Scan History</h1>
@@ -110,7 +104,7 @@ export default function HistoryPage() {
                 {/* Search */}
                 <div className="relative flex-1 sm:flex-none">
                   <Search
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                    className="absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-400"
                     size={18}
                   />
                   <input
@@ -118,14 +112,14 @@ export default function HistoryPage() {
                     placeholder="Search by ID or filename..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 w-full sm:w-64"
+                    className="w-full rounded-lg border border-gray-700 bg-gray-800 py-2 pr-4 pl-10 text-white placeholder-gray-500 focus:border-cyan-400 focus:outline-none sm:w-64"
                   />
                 </div>
                 {/* Sort */}
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-cyan-400"
+                  className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-white focus:border-cyan-400 focus:outline-none"
                 >
                   <option value="Newest">Newest First</option>
                   <option value="Oldest">Oldest First</option>
@@ -143,15 +137,15 @@ export default function HistoryPage() {
 
             {/* Error state */}
             {status === "error" && (
-              <div className="bg-red-900/20 border border-red-500 rounded-lg p-4 text-red-400 mb-6">
+              <div className="mb-6 rounded-lg border border-red-500 bg-red-900/20 p-4 text-red-400">
                 {error || "Failed to load history"}
               </div>
             )}
 
             {/* Empty state */}
             {status === "success" && displayItems.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-gray-400 text-lg">
+              <div className="py-12 text-center">
+                <p className="text-lg text-gray-400">
                   No scan history yet. Start by analyzing an image!
                 </p>
               </div>
@@ -160,42 +154,38 @@ export default function HistoryPage() {
             {/* History Grid */}
             {displayItems.length > 0 && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                   {displayItems.map((item) => {
                     const score = item.engagement?.estimatedScore * 100;
                     return (
                       <div
                         key={item.id}
-                        onClick={() =>
-                          router.push(`/result?historyId=${item.id}`)
-                        }
+                        onClick={() => router.push(`/result?historyId=${item.id}`)}
                         className={`group cursor-pointer transition-all ${
                           item.highlighted ? "lg:col-span-1 lg:row-span-2" : ""
                         }`}
                       >
                         <div
-                          className={`relative rounded-xl overflow-hidden ${
+                          className={`relative overflow-hidden rounded-xl ${
                             item.highlighted
                               ? "border-2 border-cyan-400 shadow-lg shadow-cyan-400/50"
                               : "border-2 border-gray-700 hover:border-cyan-400"
-                          } transition-all h-60 ${
-                            item.highlighted ? "lg:h-96" : ""
-                          }`}
+                          } h-60 transition-all ${item.highlighted ? "lg:h-96" : ""}`}
                         >
                           {/* Image */}
                           <Image
                             src={item.imageUrl}
                             alt={item.fileKey}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                             fill
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
                           />
 
                           {/* Score Circle */}
                           <div className="absolute top-4 right-4">
-                            <div className="relative w-20 h-20">
+                            <div className="relative h-20 w-20">
                               <svg
-                                className="w-full h-full transform -rotate-90"
+                                className="h-full w-full -rotate-90 transform"
                                 viewBox="0 0 100 100"
                               >
                                 <circle
@@ -221,7 +211,7 @@ export default function HistoryPage() {
                                 />
                               </svg>
                               <div className="absolute inset-0 flex items-center justify-center">
-                                <span className="text-white font-bold text-lg">
+                                <span className="text-lg font-bold text-white">
                                   {Math.round(score)}%
                                 </span>
                               </div>
@@ -229,14 +219,12 @@ export default function HistoryPage() {
                           </div>
 
                           {/* File info */}
-                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4">
-                            <p className="text-white text-xs font-mono truncate mb-1">
-                              {item.id}
-                            </p>
-                            <p className="text-gray-300 text-xs truncate">
+                          <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black to-transparent p-4">
+                            <p className="mb-1 truncate font-mono text-xs text-white">{item.id}</p>
+                            <p className="truncate text-xs text-gray-300">
                               {item.fileKey.split("/").pop()}
                             </p>
-                            <p className="text-gray-400 text-xs mt-2">
+                            <p className="mt-2 text-xs text-gray-400">
                               Scanned: {formatDate(item.createdAt)}
                             </p>
                           </div>
@@ -248,11 +236,11 @@ export default function HistoryPage() {
 
                 {/* Load More Button */}
                 {pageInfo.hasNextPage && (
-                  <div className="flex justify-center mt-8">
+                  <div className="mt-8 flex justify-center">
                     <button
                       onClick={fetchNextPage}
                       disabled={status === "loading"}
-                      className="px-6 py-3 bg-cyan-400 text-black font-semibold rounded-lg hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                      className="rounded-lg bg-cyan-400 px-6 py-3 font-semibold text-black transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {status === "loading" ? (
                         <span className="flex items-center gap-2">

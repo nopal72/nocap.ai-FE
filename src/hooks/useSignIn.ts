@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { authClient } from "@/lib/auth"
-import Cookies from "js-cookie"
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth";
+import Cookies from "js-cookie";
 
 /**
  * Defines the structure for the sign-in function parameters.
@@ -34,12 +34,15 @@ export const useSignIn = () => {
 
     try {
       // Note: Using '/auth/sign-in' for standard email/password login.
-      const { error } = await authClient.signIn.email({ email, password },{
-        onSuccess: (ctx)=>{
-          const authToken = ctx.response.headers.get("set-auth-token")
-          Cookies.set("auth_token", authToken!);
+      const { error } = await authClient.signIn.email(
+        { email, password },
+        {
+          onSuccess: (ctx) => {
+            const authToken = ctx.response.headers.get("set-auth-token");
+            Cookies.set("auth_token", authToken!);
+          },
         }
-      });
+      );
 
       if (error) {
         setError(error.message || "An unknown error occurred.");
@@ -49,11 +52,7 @@ export const useSignIn = () => {
       // For now, redirecting to the analyze page.
       router.push("/analyze");
     } catch (e: unknown) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "An unexpected error occurred during sign-in."
-      );
+      setError(e instanceof Error ? e.message : "An unexpected error occurred during sign-in.");
     } finally {
       setLoading(false);
     }

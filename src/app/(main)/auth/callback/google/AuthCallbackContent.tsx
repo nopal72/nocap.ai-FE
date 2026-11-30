@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 /**
  * A client component to handle the redirect from Google Sign-In.
@@ -13,20 +13,20 @@ export default function AuthCallbackContent() {
   const searchParams = useSearchParams();
   const [exchangeError, setExchangeError] = useState<string | null>(null);
 
-  const code = searchParams.get('code');
-  const authError = searchParams.get('error');
+  const code = searchParams.get("code");
+  const authError = searchParams.get("error");
 
   // Derived during render: these do not need to be stored in state.
   const error =
     authError != null
       ? `Authentication failed: ${authError}. Redirecting to login...`
       : code == null
-        ? 'Authorization code not found. Redirecting to login...'
+        ? "Authorization code not found. Redirecting to login..."
         : exchangeError;
 
   useEffect(() => {
     if (authError != null || code == null) {
-      const timer = setTimeout(() => router.push('/login'), 3000);
+      const timer = setTimeout(() => router.push("/login"), 3000);
       return () => clearTimeout(timer);
     }
 
@@ -36,33 +36,28 @@ export default function AuthCallbackContent() {
         const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
         // This endpoint exchanges the Google auth code for user data.
         const response = await fetch(`${apiBaseUrl}/auth/callback/google`, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({ code: authCode }),
         });
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || 'Failed to exchange code for user data.');
+          throw new Error(errorData.message || "Failed to exchange code for user data.");
         }
 
         // The sign-in hooks now handle cookies, so we just need to redirect.
         // The backend should set the auth_token cookie.
         if (!cancelled) {
-          router.push('/analyze');
+          router.push("/analyze");
         }
       } catch (err: unknown) {
-        console.error('An error occurred during authentication:', err);
+        console.error("An error occurred during authentication:", err);
         if (!cancelled) {
-          setExchangeError(
-            err instanceof Error ? err.message : 'Authentication failed.'
-          );
-          setTimeout(
-            () => router.push('/login?error=authentication_failed'),
-            3000
-          );
+          setExchangeError(err instanceof Error ? err.message : "Authentication failed.");
+          setTimeout(() => router.push("/login?error=authentication_failed"), 3000);
         }
       }
     };
@@ -75,15 +70,15 @@ export default function AuthCallbackContent() {
   }, [authError, code, router]);
 
   return (
-    <div className="bg-gradient-to-br from-[#1a2332] to-[#0f1419] rounded-3xl p-12 border border-cyan-400/30 shadow-2xl shadow-cyan-400/20">
+    <div className="rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-[#1a2332] to-[#0f1419] p-12 shadow-2xl shadow-cyan-400/20">
       {error ? (
         <>
-          <h1 className="text-2xl font-bold text-red-500 mb-4">Authentication Failed</h1>
+          <h1 className="mb-4 text-2xl font-bold text-red-500">Authentication Failed</h1>
           <p className="text-gray-400">{error}</p>
         </>
       ) : (
         <>
-          <h1 className="text-2xl font-bold text-white mb-4">Authenticating...</h1>
+          <h1 className="mb-4 text-2xl font-bold text-white">Authenticating...</h1>
           <p className="text-gray-400">Please wait while we securely log you in.</p>
         </>
       )}

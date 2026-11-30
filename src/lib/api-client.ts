@@ -1,16 +1,16 @@
-import axios from 'axios';
-import Cookies from 'js-cookie';
+import axios from "axios";
+import Cookies from "js-cookie";
 
 // Fungsi untuk mendapatkan token autentikasi dari cookies
 const getSessionToken = (): string | null => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     // Cek token di cookies terlebih dahulu (prioritas utama)
-    const cookieToken = Cookies.get('auth_token');
+    const cookieToken = Cookies.get("auth_token");
     if (cookieToken) {
       return cookieToken;
     }
     // Fallback ke localStorage jika ada
-    return localStorage.getItem('session_token');
+    return localStorage.getItem("session_token");
   }
   return null;
 };

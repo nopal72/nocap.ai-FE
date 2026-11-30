@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from 'react';
-import axios from 'axios';
-import { apiClient } from '@/lib/api-client';
+import { useState, useCallback } from "react";
+import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 
 /**
  * Type definitions based on the API contract for detailed history.
@@ -12,7 +12,7 @@ export interface DetailedHistoryItem {
   fileKey: string;
   accessUrl: string;
   tasks: string[];
-  imageUrl: string; 
+  imageUrl: string;
   curation: {
     isAppropriate: boolean;
     labels: string[];
@@ -47,7 +47,7 @@ interface DetailHistoryResponse {
   item: DetailedHistoryItem;
 }
 
-type FetchStatus = 'idle' | 'loading' | 'success' | 'error';
+type FetchStatus = "idle" | "loading" | "success" | "error";
 
 /**
  * Custom hook to fetch detailed history for a specific entry.
@@ -57,17 +57,17 @@ type FetchStatus = 'idle' | 'loading' | 'success' | 'error';
  */
 export const useHistoryDetail = (historyId?: string) => {
   const [item, setItem] = useState<DetailedHistoryItem | null>(null);
-  const [status, setStatus] = useState<FetchStatus>('idle');
+  const [status, setStatus] = useState<FetchStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
   const fetchDetail = useCallback(async (id: string) => {
     if (!id) {
-      setError('History ID is required');
-      setStatus('error');
+      setError("History ID is required");
+      setStatus("error");
       return;
     }
 
-    setStatus('loading');
+    setStatus("loading");
     setError(null);
 
     try {
@@ -75,14 +75,14 @@ export const useHistoryDetail = (historyId?: string) => {
       const { item: detailedItem } = response.data;
 
       setItem(detailedItem);
-      setStatus('success');
+      setStatus("success");
     } catch (err: unknown) {
       const errorMessage =
-        axios.isAxiosError(err) && typeof err.response?.data?.message === 'string'
+        axios.isAxiosError(err) && typeof err.response?.data?.message === "string"
           ? err.response.data.message
-          : 'Failed to fetch history detail.';
+          : "Failed to fetch history detail.";
       setError(errorMessage);
-      setStatus('error');
+      setStatus("error");
     }
   }, []);
 

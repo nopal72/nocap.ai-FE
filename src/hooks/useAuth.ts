@@ -19,5 +19,5 @@ export const useAuth = () => {
     isAuthenticated();
   }, [router]);
 
-  return { isLoading};
+  return { isLoading };
 };

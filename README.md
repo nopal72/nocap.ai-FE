@@ -42,12 +42,14 @@ Ikuti langkah-langkah berikut untuk menjalankan proyek ini di lingkungan pengemb
 ### Prasyarat
 
 Pastikan Anda telah menginstal:
+
 - Node.js (v18.x atau lebih baru)
 - pnpm (atau npm/yarn)
 
 ### Instalasi
 
 1.  **Clone repositori:**
+
     ```bash
     git clone https://github.com/imphen/imphen.git
     cd imphen

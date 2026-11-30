@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 /**
  * Defines the structure for the sign-up function parameters.
@@ -34,26 +34,23 @@ export const useSignUp = () => {
     try {
       const apiBaseUrl = process.env.NEXT_PUBLIC_BASE_URL;
       const response = await fetch(`${apiBaseUrl}/auth/sign-up/email`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ email, name, password, rememberMe }),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to sign up.');
+        throw new Error(errorData.message || "Failed to sign up.");
       }
 
       // On successful sign-up, redirect to the login page
-      router.push('/login');
-
+      router.push("/login");
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'An unexpected error occurred.'
-      );
-      console.error('An error occurred during sign-up:', err);
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+      console.error("An error occurred during sign-up:", err);
       setLoading(false);
     }
   };

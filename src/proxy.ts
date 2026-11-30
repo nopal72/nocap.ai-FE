@@ -16,9 +16,7 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get("auth_token")?.value;
   const isAuthenticated = Boolean(token);
 
-  const isProtected = PROTECTED_ROUTES.some((route) =>
-    matchesRoute(pathname, route)
-  );
+  const isProtected = PROTECTED_ROUTES.some((route) => matchesRoute(pathname, route));
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
 
   if (isProtected && !isAuthenticated) {

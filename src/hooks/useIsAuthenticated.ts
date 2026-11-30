@@ -25,9 +25,5 @@ function getAuthServerSnapshot() {
  * can be derived during render without a `setState` inside an effect.
  */
 export function useIsAuthenticated() {
-  return useSyncExternalStore(
-    subscribeToAuth,
-    getAuthSnapshot,
-    getAuthServerSnapshot
-  );
+  return useSyncExternalStore(subscribeToAuth, getAuthSnapshot, getAuthServerSnapshot);
 }

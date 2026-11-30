@@ -14,12 +14,7 @@ export default function AnalyzePage() {
   const [preview, setPreview] = useState<string | null>(null);
   const { isLoading } = useAuth();
 
-  const {
-    generateAnalysis,
-    loadingState,
-    uploadProgress,
-    error,
-  } = useImageAnalysis();
+  const { generateAnalysis, loadingState, uploadProgress, error } = useImageAnalysis();
 
   // Check authentication on mount
   // useEffect(() => {
@@ -51,12 +46,12 @@ export default function AnalyzePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden flex items-center justify-center">
+      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#06060A]">
         <ParticleCanvas />
         <div className="relative z-20">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-400"></div>
-            <p className="text-white mt-4">Loading...</p>
+            <div className="inline-block h-12 w-12 animate-spin rounded-full border-t-2 border-b-2 border-cyan-400"></div>
+            <p className="mt-4 text-white">Loading...</p>
           </div>
         </div>
       </div>
@@ -96,7 +91,7 @@ export default function AnalyzePage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden">
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#06060A]">
       {/* particles */}
       <ParticleCanvas />
 
@@ -105,14 +100,11 @@ export default function AnalyzePage() {
         <TopNavbar />
 
         {/* main content */}
-        <div className="min-h-[calc(100vh-80px)] flex items-center justify-center px-8 py-20">
-          <div className="max-w-2xl w-full text-center">
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
-              content analyze
-            </h1>
-            <p className="text-gray-400 text-base md:text-lg mb-12">
-              upload konten anda dengan meneken tombol di bawah ini dan AI kami
-              akan menganalisisnya
+        <div className="flex min-h-[calc(100vh-80px)] items-center justify-center px-8 py-20">
+          <div className="w-full max-w-2xl text-center">
+            <h1 className="mb-6 text-5xl font-bold text-white md:text-6xl">content analyze</h1>
+            <p className="mb-12 text-base text-gray-400 md:text-lg">
+              upload konten anda dengan meneken tombol di bawah ini dan AI kami akan menganalisisnya
             </p>
 
             {/* file upload area */}
@@ -120,7 +112,7 @@ export default function AnalyzePage() {
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className="border-2 border-dashed border-gray-600 rounded-2xl p-12 mb-6 transition-colors duration-300 hover:border-cyan-400 cursor-pointer"
+              className="mb-6 cursor-pointer rounded-2xl border-2 border-dashed border-gray-600 p-12 transition-colors duration-300 hover:border-cyan-400"
               onClick={handleSelectFileClick}
             >
               {preview ? (
@@ -132,17 +124,13 @@ export default function AnalyzePage() {
                     width={300}
                     height={200}
                   />
-                  <p className="text-gray-400 text-sm">
-                    Click atau drag untuk ubah file
-                  </p>
+                  <p className="text-sm text-gray-400">Click atau drag untuk ubah file</p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-4">
                   <Upload size={48} className="text-cyan-400" />
-                  <p className="text-gray-300 text-lg">Drag file anda kesini</p>
-                  <p className="text-gray-500 text-sm">
-                    atau klik tombol di bawah
-                  </p>
+                  <p className="text-lg text-gray-300">Drag file anda kesini</p>
+                  <p className="text-sm text-gray-500">atau klik tombol di bawah</p>
                 </div>
               )}
               <input
@@ -155,11 +143,11 @@ export default function AnalyzePage() {
             </div>
 
             {/* Action Button & Status */}
-            <div className="h-20 flex flex-col items-center justify-center">
+            <div className="flex h-20 flex-col items-center justify-center">
               {loadingState === "idle" && selectedFile && (
                 <button
                   onClick={handleAnalyzeClick}
-                  className="bg-cyan-400 text-slate-900 font-bold px-8 py-3 rounded-full hover:bg-cyan-300 transition mb-4"
+                  className="mb-4 rounded-full bg-cyan-400 px-8 py-3 font-bold text-slate-900 transition hover:bg-cyan-300"
                 >
                   Analyze Now
                 </button>
@@ -171,12 +159,10 @@ export default function AnalyzePage() {
 
               {loadingState === "uploading" && (
                 <div className="w-full max-w-sm">
-                  <p className="text-white mb-2">
-                    Uploading: {uploadProgress}%
-                  </p>
-                  <div className="w-full bg-gray-700 rounded-full h-2.5">
+                  <p className="mb-2 text-white">Uploading: {uploadProgress}%</p>
+                  <div className="h-2.5 w-full rounded-full bg-gray-700">
                     <div
-                      className="bg-cyan-400 h-2.5 rounded-full transition-all duration-300"
+                      className="h-2.5 rounded-full bg-cyan-400 transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     ></div>
                   </div>
@@ -188,9 +174,7 @@ export default function AnalyzePage() {
               )}
 
               {loadingState === "success" && (
-                <p className="text-green-400">
-                  Analysis complete! Redirecting...
-                </p>
+                <p className="text-green-400">Analysis complete! Redirecting...</p>
               )}
 
               {error && <p className="text-red-500">Error: {error}</p>}

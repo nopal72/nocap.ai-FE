@@ -40,7 +40,7 @@ export default function ResultPage() {
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen w-full bg-[#06060A] flex items-center justify-center">
+    <div className="flex min-h-screen w-full items-center justify-center bg-[#06060A]">
       <Loader className="animate-spin text-cyan-400" size={32} />
     </div>
   );
@@ -54,11 +54,7 @@ function ResultContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const historyId = searchParams.get("historyId");
-  const {
-    item: historyDetail,
-    status: historyStatus,
-    fetchDetail,
-  } = useHistoryDetail();
+  const { item: historyDetail, status: historyStatus, fetchDetail } = useHistoryDetail();
   const { isLoading } = useAuth();
 
   // Convert history detail to result format (computed during render)
@@ -106,12 +102,12 @@ function ResultContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden flex items-center justify-center">
+      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#06060A]">
         <ParticleCanvas />
         <div className="relative z-20">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-400"></div>
-            <p className="text-white mt-4">Loading...</p>
+            <div className="inline-block h-12 w-12 animate-spin rounded-full border-t-2 border-b-2 border-cyan-400"></div>
+            <p className="mt-4 text-white">Loading...</p>
           </div>
         </div>
       </div>
@@ -129,7 +125,7 @@ function ResultContent() {
   // Loading state for history
   if (isFromHistory && historyStatus === "loading") {
     return (
-      <div className="min-h-screen w-full bg-[#06060A] flex items-center justify-center">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#06060A]">
         <div className="flex flex-col items-center gap-3">
           <Loader className="animate-spin text-cyan-400" size={32} />
           <p className="text-cyan-400">Loading history details...</p>
@@ -141,12 +137,12 @@ function ResultContent() {
   // Error state for history
   if (isFromHistory && historyStatus === "error") {
     return (
-      <div className="min-h-screen w-full bg-[#06060A] flex items-center justify-center">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#06060A]">
         <div className="text-center">
-          <p className="text-red-400 mb-4">Failed to load history details</p>
+          <p className="mb-4 text-red-400">Failed to load history details</p>
           <button
             onClick={() => router.back()}
-            className="px-4 py-2 bg-cyan-400 text-black font-semibold rounded-lg hover:bg-cyan-300"
+            className="rounded-lg bg-cyan-400 px-4 py-2 font-semibold text-black hover:bg-cyan-300"
           >
             Go Back
           </button>
@@ -160,7 +156,7 @@ function ResultContent() {
 
   if (!displayResult) {
     return (
-      <div className="min-h-screen w-full bg-[#06060A] flex items-center justify-center">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#06060A]">
         <p className="text-cyan-400">Loading results...</p>
       </div>
     );
@@ -169,36 +165,33 @@ function ResultContent() {
   const viralPotential = Math.round(displayResult.engagement.estimatedScore * 100);
 
   return (
-    <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden">
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#06060A]">
       {/* particles */}
       <ParticleCanvas />
 
       {/* content */}
       <main className="relative z-20">
-        <TopNavbar
-          showBackButton={isFromHistory}
-          backButtonLabel="← Back to History"
-        />
+        <TopNavbar showBackButton={isFromHistory} backButtonLabel="← Back to History" />
 
         {/* main content */}
         <div className="px-8 py-12">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div className="mx-auto max-w-7xl">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
               {/* Left Section - Image & Tags */}
               <div className="flex flex-col gap-6">
                 {/* Image Preview */}
-                <div className="border-2 border-cyan-400 rounded-2xl overflow-hidden shadow-lg shadow-cyan-400/30 bg-black">
+                <div className="overflow-hidden rounded-2xl border-2 border-cyan-400 bg-black shadow-lg shadow-cyan-400/30">
                   {displayResult.imageUrl ? (
                     <Image
                       src={displayResult.imageUrl}
                       alt="Analyzed content"
-                      className="w-full h-auto max-h-[24rem] object-contain"
+                      className="h-auto max-h-[24rem] w-full object-contain"
                       fill
                       sizes="(max-width: 768px) 100vw, 50vw"
                     />
                   ) : (
-                    <div className="bg-gray-800 h-64 md:h-80 flex items-center justify-center">
-                      <p className="text-gray-500 text-lg">No Image Preview</p>
+                    <div className="flex h-64 items-center justify-center bg-gray-800 md:h-80">
+                      <p className="text-lg text-gray-500">No Image Preview</p>
                     </div>
                   )}
                 </div>
@@ -208,7 +201,7 @@ function ResultContent() {
                   {displayResult.curation.labels.map((label) => (
                     <span
                       key={label}
-                      className="bg-gray-700 text-gray-300 px-4 py-2 rounded-lg text-sm font-semibold uppercase"
+                      className="rounded-lg bg-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 uppercase"
                     >
                       {label}
                     </span>
@@ -216,14 +209,12 @@ function ResultContent() {
                 </div>
 
                 {/* System Secure */}
-                <div className="border border-cyan-400/50 rounded-xl p-6 flex items-center gap-4">
+                <div className="flex items-center gap-4 rounded-xl border border-cyan-400/50 p-6">
                   <Shield size={32} className="text-green-400" />
                   <div>
-                    <p className="text-gray-400 text-sm">OVERALL SCORE:</p>
-                    <p className="text-green-400 font-bold text-lg capitalize">
-                      {displayResult.curation.isAppropriate
-                        ? "Approve"
-                        : "Not Approve"}
+                    <p className="text-sm text-gray-400">OVERALL SCORE:</p>
+                    <p className="text-lg font-bold text-green-400 capitalize">
+                      {displayResult.curation.isAppropriate ? "Approve" : "Not Approve"}
                     </p>
                   </div>
                 </div>
@@ -232,18 +223,13 @@ function ResultContent() {
               {/* Right Section - Analysis */}
               <div className="flex flex-col gap-6">
                 {/* Diagnosis */}
-                <div className="border border-cyan-400/50 rounded-xl p-8">
-                  <h3 className="text-gray-400 text-sm font-semibold mb-6">
-                    DIAGNOSIS
-                  </h3>
+                <div className="rounded-xl border border-cyan-400/50 p-8">
+                  <h3 className="mb-6 text-sm font-semibold text-gray-400">DIAGNOSIS</h3>
 
                   {/* Circular Progress */}
-                  <div className="flex justify-center mb-8">
-                    <div className="relative w-40 h-40">
-                      <svg
-                        className="w-full h-full transform -rotate-90"
-                        viewBox="0 0 100 100"
-                      >
+                  <div className="mb-8 flex justify-center">
+                    <div className="relative h-40 w-40">
+                      <svg className="h-full w-full -rotate-90 transform" viewBox="0 0 100 100">
                         {/* background circle */}
                         <circle
                           cx="50"
@@ -269,12 +255,8 @@ function ResultContent() {
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <p className="text-4xl font-bold text-white">
-                          {viralPotential}%
-                        </p>
-                        <p className="text-gray-400 text-xs text-center mt-1">
-                          VIRAL POTENTIAL
-                        </p>
+                        <p className="text-4xl font-bold text-white">{viralPotential}%</p>
+                        <p className="mt-1 text-center text-xs text-gray-400">VIRAL POTENTIAL</p>
                       </div>
                     </div>
                   </div>
@@ -283,9 +265,9 @@ function ResultContent() {
                   <div className="space-y-3">
                     {displayResult.engagement.suggestions.map((tip, index) => (
                       <div key={index} className="flex items-start gap-3">
-                        <span className="text-yellow-400 text-xl">⚠</span>
+                        <span className="text-xl text-yellow-400">⚠</span>
                         <div>
-                          <p className="text-gray-300 text-sm">
+                          <p className="text-sm text-gray-300">
                             <span className="font-semibold">Tip:</span> {tip}
                           </p>
                         </div>
@@ -293,13 +275,10 @@ function ResultContent() {
                     ))}
                     {displayResult.engagement.drivers.map((driver, index) => (
                       <div key={index} className="flex items-start gap-3">
-                        <span className="text-green-400 text-xl">✓</span>
+                        <span className="text-xl text-green-400">✓</span>
                         <div>
-                          <p className="text-gray-300 text-sm">
-                            <span className="font-semibold text-green-400">
-                              Driver:
-                            </span>{" "}
-                            {driver}
+                          <p className="text-sm text-gray-300">
+                            <span className="font-semibold text-green-400">Driver:</span> {driver}
                           </p>
                         </div>
                       </div>
@@ -308,28 +287,26 @@ function ResultContent() {
                 </div>
 
                 {/* Caption Architect */}
-                <div className="border border-cyan-400/50 rounded-xl p-6">
-                  <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-gray-400 text-sm font-semibold">
-                      CAPTION ARCHITECT
-                    </h3>
+                <div className="rounded-xl border border-cyan-400/50 p-6">
+                  <div className="mb-6 flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-400">CAPTION ARCHITECT</h3>
                     <div className="flex gap-2">
                       <button
                         onClick={() => setCaptionView("main")}
-                        className={`font-semibold text-xs border px-3 py-1 rounded transition-colors ${
+                        className={`rounded border px-3 py-1 text-xs font-semibold transition-colors ${
                           captionView === "main"
-                            ? "text-cyan-400 border-cyan-400"
-                            : "text-gray-400 border-gray-600 hover:bg-gray-700"
+                            ? "border-cyan-400 text-cyan-400"
+                            : "border-gray-600 text-gray-400 hover:bg-gray-700"
                         }`}
                       >
                         MAIN PICK
                       </button>
                       <button
                         onClick={() => setCaptionView("remixes")}
-                        className={`font-semibold text-xs border px-3 py-1 rounded transition-colors ${
+                        className={`rounded border px-3 py-1 text-xs font-semibold transition-colors ${
                           captionView === "remixes"
-                            ? "text-cyan-400 border-cyan-400"
-                            : "text-gray-400 border-gray-600 hover:bg-gray-700"
+                            ? "border-cyan-400 text-cyan-400"
+                            : "border-gray-600 text-gray-400 hover:bg-gray-700"
                         }`}
                       >
                         ALTERNATIVE
@@ -339,12 +316,12 @@ function ResultContent() {
 
                   {captionView === "main" ? (
                     <>
-                      <p className="text-gray-300 text-base mb-6 leading-relaxed">
+                      <p className="mb-6 text-base leading-relaxed text-gray-300">
                         {displayResult.caption.text}
                       </p>
                       <button
                         onClick={() => handleCopyCaption(displayResult.caption.text)}
-                        className={`w-full font-bold py-2 rounded-lg transition ${
+                        className={`w-full rounded-lg py-2 font-bold transition ${
                           copiedCaption
                             ? "bg-green-400 text-green-900"
                             : "bg-cyan-400 text-slate-900 hover:bg-cyan-300"
@@ -358,16 +335,14 @@ function ResultContent() {
                       {displayResult.caption.alternatives.map((alt, index) => (
                         <div
                           key={index}
-                          className="bg-gray-800/50 p-4 rounded-lg flex justify-between items-start gap-4"
+                          className="flex items-start justify-between gap-4 rounded-lg bg-gray-800/50 p-4"
                         >
-                          <p className="text-gray-300 text-sm leading-relaxed flex-1">
-                            {alt}
-                          </p>
+                          <p className="flex-1 text-sm leading-relaxed text-gray-300">{alt}</p>
                           <button
                             onClick={() => handleCopyCaption(alt)}
                             title="Copy alternative caption"
                           >
-                            <Copy className="text-gray-400 hover:text-cyan-400 w-4 h-4" />
+                            <Copy className="h-4 w-4 text-gray-400 hover:text-cyan-400" />
                           </button>
                         </div>
                       ))}
@@ -376,8 +351,8 @@ function ResultContent() {
                 </div>
 
                 {/* Sonic Vibe */}
-                <div className="border border-cyan-400/50 rounded-xl p-6">
-                  <h3 className="text-gray-400 text-sm font-semibold mb-4 flex items-center gap-2">
+                <div className="rounded-xl border border-cyan-400/50 p-6">
+                  <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-400">
                     <Music size={16} /> SONIC VIBE
                   </h3>
                   <div className="space-y-3">
@@ -385,9 +360,9 @@ function ResultContent() {
                       <div key={song.title} className="flex items-center gap-3">
                         <Music size={16} className="text-cyan-400" />
                         <div className="flex-1">
-                          <p className="text-gray-300 text-sm">
-                            <span className="font-semibold">{song.title}</span>{" "}
-                            - {song.artist} ({song.reason})
+                          <p className="text-sm text-gray-300">
+                            <span className="font-semibold">{song.title}</span> - {song.artist} (
+                            {song.reason})
                           </p>
                         </div>
                       </div>
@@ -396,22 +371,22 @@ function ResultContent() {
                 </div>
 
                 {/* Topic DNA */}
-                <div className="border border-cyan-400/50 rounded-xl p-6">
-                  <h3 className="text-gray-400 text-sm font-semibold mb-4 flex items-center gap-2">
+                <div className="rounded-xl border border-cyan-400/50 p-6">
+                  <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-400">
                     <Tag size={16} /> TOPIC DNA
                   </h3>
                   <div className="space-y-4">
                     {displayResult.topics.map((topic) => (
                       <div key={topic.topic}>
-                        <div className="flex justify-between mb-2">
-                          <p className="text-gray-300 text-sm">{topic.topic}</p>
-                          <p className="text-cyan-400 font-semibold text-sm">
+                        <div className="mb-2 flex justify-between">
+                          <p className="text-sm text-gray-300">{topic.topic}</p>
+                          <p className="text-sm font-semibold text-cyan-400">
                             {Math.round(topic.confidence * 100)}%
                           </p>
                         </div>
-                        <div className="w-full bg-gray-700 rounded-full h-2">
+                        <div className="h-2 w-full rounded-full bg-gray-700">
                           <div
-                            className="bg-cyan-400 h-2 rounded-full"
+                            className="h-2 rounded-full bg-cyan-400"
                             style={{ width: `${topic.confidence * 100}%` }}
                           ></div>
                         </div>
