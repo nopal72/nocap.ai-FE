@@ -11,24 +11,26 @@ import { useRouter, useSearchParams } from 'next/navigation';
 export default function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [error, setError] = useState<string | null>(null);
+  const [exchangeError, setExchangeError] = useState<string | null>(null);
+
+  const code = searchParams.get('code');
+  const authError = searchParams.get('error');
+
+  // Derived during render: these do not need to be stored in state.
+  const error =
+    authError != null
+      ? `Authentication failed: ${authError}. Redirecting to login...`
+      : code == null
+        ? 'Authorization code not found. Redirecting to login...'
+        : exchangeError;
 
   useEffect(() => {
-    const code = searchParams.get('code');
-    const authError = searchParams.get('error');
-
-    if (authError) {
-      setError(`Authentication failed: ${authError}. Redirecting to login...`);
-      setTimeout(() => router.push('/login'), 3000);
-      return;
+    if (authError != null || code == null) {
+      const timer = setTimeout(() => router.push('/login'), 3000);
+      return () => clearTimeout(timer);
     }
 
-    if (!code) {
-      setError('Authorization code not found. Redirecting to login...');
-      setTimeout(() => router.push('/login'), 3000);
-      return;
-    }
-
+    let cancelled = false;
     const exchangeCodeForUserData = async (authCode: string) => {
       try {
         const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -48,18 +50,29 @@ export default function AuthCallbackContent() {
 
         // The sign-in hooks now handle cookies, so we just need to redirect.
         // The backend should set the auth_token cookie.
-        router.push('/analyze');
-
-      } catch (err: any) {
+        if (!cancelled) {
+          router.push('/analyze');
+        }
+      } catch (err: unknown) {
         console.error('An error occurred during authentication:', err);
-        setError(err.message);
-        setTimeout(() => router.push('/login?error=authentication_failed'), 3000);
+        if (!cancelled) {
+          setExchangeError(
+            err instanceof Error ? err.message : 'Authentication failed.'
+          );
+          setTimeout(
+            () => router.push('/login?error=authentication_failed'),
+            3000
+          );
+        }
       }
     };
 
     exchangeCodeForUserData(code);
 
-  }, [searchParams, router]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authError, code, router]);
 
   return (
     <div className="bg-gradient-to-br from-[#1a2332] to-[#0f1419] rounded-3xl p-12 border border-cyan-400/30 shadow-2xl shadow-cyan-400/20">

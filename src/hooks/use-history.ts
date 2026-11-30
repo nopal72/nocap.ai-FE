@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
+import axios from 'axios';
 import { apiClient } from '@/lib/api-client';
 import Cookies from 'js-cookie';
 
@@ -76,8 +77,11 @@ export const useHistory = ({ limit = 20 }: UseHistoryProps = {}) => {
       setItems(prev => (cursor ? [...prev, ...newItems] : newItems));
       setPageInfo(newPageInfo);
       setStatus('success');
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to fetch history.';
+    } catch (err: unknown) {
+      const errorMessage =
+        axios.isAxiosError(err) && typeof err.response?.data?.message === 'string'
+          ? err.response.data.message
+          : 'Failed to fetch history.';
       setError(errorMessage);
       setStatus('error');
     } finally {

@@ -1,25 +1,17 @@
 "use client"
 
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useIsAuthenticated } from "@/hooks/useIsAuthenticated"
 import { User, Menu, X, Zap, TrendingUp } from "lucide-react"
-import { useState, useRef, useEffect } from "react"
+import { useState } from "react"
 import ParticleCanvas from "@/components/ui/particlecanvas"
-import Cookies from 'js-cookie'
-import { useRouter } from "next/navigation"
 import Image from "next/image"
 
 export default function Home() {
 
   const isMobile = useIsMobile()
-  const router = useRouter()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-
-  // Check if user is authenticated
-  useEffect(() => {
-    const token = Cookies.get('auth_token')
-    setIsAuthenticated(!!token)
-  }, [])
+  const isAuthenticated = useIsAuthenticated()
 
   return (
     <div className="min-h-screen w-full bg-[#06060A] font-sans overflow-x-hidden">
@@ -193,7 +185,7 @@ export default function Home() {
           {/* Call to Action */}
           <section id="analyze" className="w-full py-20 px-8 text-center bg-[#06060A]">
             <h2 className="text-4xl font-bold text-white mb-4">
-              Don't Just Post<br />Dominate the Algorithm
+              Don&apos;t Just Post<br />Dominate the Algorithm
             </h2>
             <p className="text-gray-400 mb-8">
               Tingkatkan cara lama. Mulai gunakan kecerdasan buatan untuk strategi posting yang lebih baik

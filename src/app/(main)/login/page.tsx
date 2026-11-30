@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import Cookies from 'js-cookie'
+import Link from "next/link"
 import ParticleCanvas from "@/components/ui/particlecanvas"
 import { Eye, EyeOff, Mail, Lock } from "lucide-react"
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn"
 import { useSignIn } from "@/hooks/useSignIn"
+import { useIsAuthenticated } from "@/hooks/useIsAuthenticated"
 import Image from "next/image"
 
 export default function LoginPage() {
@@ -15,37 +16,22 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [rememberMe, setRememberMe] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
 
   const { signIn: googleSignIn, loading: googleLoading, error: googleError } = useGoogleSignIn()
   const { signIn, loading, error } = useSignIn()
 
-  // Check if user is already authenticated and redirect
+  const isAuthenticated = useIsAuthenticated()
+
+  // Redirect if the user is already authenticated
   useEffect(() => {
-    const token = Cookies.get('auth_token')
-    if (token) {
-      // User already logged in, redirect to analyze
+    if (isAuthenticated) {
       router.replace('/analyze')
-    } else {
-      setIsLoading(false)
     }
-  }, [router])
+  }, [isAuthenticated, router])
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
     await signIn({ email, password, rememberMe })
-  }
-
-  // Show loading while checking auth
-  if (isLoading) {
-    return (
-      <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden flex items-center justify-center">
-        <ParticleCanvas />
-        <div className="relative z-20">
-          <p className="text-cyan-400">Loading...</p>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -58,9 +44,9 @@ export default function LoginPage() {
         <div className="bg-gradient-to-br from-[#1a2332] to-[#0f1419] rounded-3xl p-12 border border-cyan-400/30 shadow-2xl shadow-cyan-400/20">
           {/* Title */}
           <div className="flex justify-center mb-12">
-            <a href="/">
+            <Link href="/">
               <Image src="/images/logo-dark.webp" alt="NOCAP.AI Logo" width={180} height={48} />
-            </a>
+            </Link>
           </div>
 
           <form className="flex flex-col gap-6" onSubmit={handleSignIn}>
@@ -153,10 +139,10 @@ export default function LoginPage() {
 
           {/* Signup Link */}
           <p className="text-center text-gray-400 text-sm mt-8">
-            don't have an account?{" "}
-            <a href="/signup" className="text-cyan-400 font-semibold hover:text-cyan-300 transition">
+            don&apos;t have an account?{" "}
+            <Link href="/signup" className="text-cyan-400 font-semibold hover:text-cyan-300 transition">
               signup
-            </a>
+            </Link>
           </p>
         </div>
       </main>

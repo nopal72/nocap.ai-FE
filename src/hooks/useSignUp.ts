@@ -49,8 +49,10 @@ export const useSignUp = () => {
       // On successful sign-up, redirect to the login page
       router.push('/login');
 
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'An unexpected error occurred.'
+      );
       console.error('An error occurred during sign-up:', err);
       setLoading(false);
     }

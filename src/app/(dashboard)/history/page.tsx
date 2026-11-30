@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useMemo } from "react";
+import Image from "next/image";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Search, Loader } from "lucide-react";
 import TopNavbar from "@/components/ui/topnavbar";
@@ -16,16 +17,15 @@ export default function HistoryPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("Newest");
-  const { items, status, error, pageInfo, fetchNextPage, loadFirstPage } =
-    useHistory({ limit: 20 });
-  const [displayItems, setDisplayItems] = useState<DisplayHistoryItem[]>([]);
-  const hasInitialized = useRef(false);
+  const { items, status, error, pageInfo, fetchNextPage } = useHistory({
+    limit: 20,
+  });
   const { isLoading } = useAuth();
 
   // Check authentication and initialize data
 
-  // Update display items based on search and sort
-  useEffect(() => {
+  // Update display items based on search and sort (computed during render)
+  const displayItems = useMemo<DisplayHistoryItem[]>(() => {
     let processed = [...items];
 
     // Apply search filter
@@ -56,7 +56,7 @@ export default function HistoryPage() {
       highlighted: idx === 0,
     }));
 
-    setDisplayItems(processed);
+    return processed;
   }, [items, searchQuery, sortBy]);
 
   const formatDate = (dateString: string) => {
@@ -183,10 +183,12 @@ export default function HistoryPage() {
                           }`}
                         >
                           {/* Image */}
-                          <img
+                          <Image
                             src={item.imageUrl}
                             alt={item.fileKey}
                             className="w-full h-full object-cover"
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
                           />
 
                           {/* Score Circle */}

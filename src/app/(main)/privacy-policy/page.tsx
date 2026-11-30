@@ -20,7 +20,7 @@ const PrivacyPolicy: React.FC = () => {
           Terakhir diperbarui: {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}
         </p>
         <p className="mb-8">
-          Selamat datang di {websiteName}. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi informasi Anda saat Anda mengunjungi situs web kami di {websiteUrl} ("Layanan").
+          Selamat datang di {websiteName}. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi informasi Anda saat Anda mengunjungi situs web kami di {websiteUrl} (&quot;Layanan&quot;).
         </p>
 
         <div className="space-y-10 text-gray-400 leading-relaxed">

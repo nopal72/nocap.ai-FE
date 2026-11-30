@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from 'react';
+import axios from 'axios';
 import { apiClient } from '@/lib/api-client';
 
 /**
@@ -75,8 +76,11 @@ export const useHistoryDetail = (historyId?: string) => {
 
       setItem(detailedItem);
       setStatus('success');
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to fetch history detail.';
+    } catch (err: unknown) {
+      const errorMessage =
+        axios.isAxiosError(err) && typeof err.response?.data?.message === 'string'
+          ? err.response.data.message
+          : 'Failed to fetch history detail.';
       setError(errorMessage);
       setStatus('error');
     }

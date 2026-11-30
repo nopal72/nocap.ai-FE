@@ -38,7 +38,7 @@ export const useImageAnalysis = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const generateAnalysis = useCallback(async (file: File,previewUrl: string | null) => {
+  const generateAnalysis = useCallback(async (file: File) => {
     // 1. Reset state for a new run
     setLoadingState('presigning');
     setError(null);
@@ -65,7 +65,7 @@ export const useImageAnalysis = () => {
           maxSizeMB: MAX_SIZE_MB,
           maxWidthOrHeight: 1920, // Opsional: Mengubah ukuran gambar agar tidak terlalu besar
           useWebWorker: true,      // Opsional: Menggunakan web worker agar UI tidak freeze
-          onProgress: (p: number) => {
+          onProgress: () => {
             // Anda bisa membuat state baru untuk progress kompresi jika mau
           },
         };
@@ -117,14 +117,14 @@ export const useImageAnalysis = () => {
       setLoadingState('success');
       router.push('/result');
 
-    } catch (e: any) {
+    } catch (e: unknown) {
       // Menangani error dari Axios dengan lebih baik
       if (axios.isAxiosError(e) && e.response) {
         // e.response.data mungkin berisi pesan error dari backend
         const errorMessage = e.response.data?.message || e.response.statusText || 'An error occurred during the request.';
         setError(`Error: ${e.response.status} - ${errorMessage}`);
       } else {
-      setError(e.message || 'An unexpected error occurred.');
+        setError(e instanceof Error ? e.message : 'An unexpected error occurred.');
       }
       setLoadingState('error');
     }

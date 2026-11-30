@@ -28,13 +28,13 @@ export const useSignIn = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const signIn = async ({ email, password, rememberMe }: SignInParams) => {
+  const signIn = async ({ email, password }: SignInParams) => {
     setLoading(true);
     setError(null);
 
     try {
       // Note: Using '/auth/sign-in' for standard email/password login.
-      const { error, data } = await authClient.signIn.email({ email, password },{
+      const { error } = await authClient.signIn.email({ email, password },{
         onSuccess: (ctx)=>{
           const authToken = ctx.response.headers.get("set-auth-token")
           Cookies.set("auth_token", authToken!);
@@ -48,8 +48,12 @@ export const useSignIn = () => {
 
       // For now, redirecting to the analyze page.
       router.push("/analyze");
-    } catch (e: any) {
-      setError(e.message || "An unexpected error occurred during sign-in.");
+    } catch (e: unknown) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "An unexpected error occurred during sign-in."
+      );
     } finally {
       setLoading(false);
     }

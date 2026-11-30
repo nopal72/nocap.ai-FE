@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState } from "react";
+import Image from "next/image";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Upload } from "lucide-react";
 import TopNavbar from "@/components/ui/topnavbar";
@@ -17,7 +18,6 @@ export default function AnalyzePage() {
     generateAnalysis,
     loadingState,
     uploadProgress,
-    analysisResult,
     error,
   } = useImageAnalysis();
 
@@ -88,7 +88,7 @@ export default function AnalyzePage() {
 
   const handleAnalyzeClick = () => {
     if (selectedFile) {
-      generateAnalysis(selectedFile, preview).then((result) => {
+      generateAnalysis(selectedFile).then(() => {
         // After analysis is successful, you might want to redirect
         // For now, we'll rely on the hook's state to show results
       });
@@ -125,10 +125,12 @@ export default function AnalyzePage() {
             >
               {preview ? (
                 <div className="flex flex-col items-center gap-4">
-                  <img
+                  <Image
                     src={preview}
                     alt="preview"
                     className="max-h-48 rounded-lg object-cover"
+                    width={300}
+                    height={200}
                   />
                   <p className="text-gray-400 text-sm">
                     Click atau drag untuk ubah file

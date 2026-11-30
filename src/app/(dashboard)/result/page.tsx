@@ -1,16 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Cookies from "js-cookie";
+import Image from "next/image";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Copy, Shield, Music, Tag, Loader } from "lucide-react";
-import Link from "next/link";
 import TopNavbar from "@/components/ui/topnavbar";
-import {
-  useHistoryDetail,
-  type DetailedHistoryItem,
-} from "@/hooks/useHistoryDetail";
+import { useHistoryDetail } from "@/hooks/useHistoryDetail";
 import { useAuth } from "@/hooks/useAuth";
 
 // Define the structure for the analysis result
@@ -65,31 +61,10 @@ function ResultContent() {
   } = useHistoryDetail();
   const { isLoading } = useAuth();
 
-  // Check authentication on mount
-
-  // Effect to handle data loading
-  useEffect(() => {
-    if (historyId) {
-      // Load from history
-      setIsFromHistory(true);
-      fetchDetail(historyId);
-    } else {
-      // Load from sessionStorage (from analyze flow)
-      const storedResult = sessionStorage.getItem("analysisResult");
-      if (storedResult) {
-        setResult(JSON.parse(storedResult));
-        setIsFromHistory(false);
-      } else {
-        // If no data, redirect back to the analyze page
-        router.replace("/analyze");
-      }
-    }
-  }, [historyId, fetchDetail, router]);
-
-  // Convert history detail to result format
-  useEffect(() => {
+  // Convert history detail to result format (computed during render)
+  const convertedResult = useMemo(() => {
     if (historyDetail && isFromHistory) {
-      const converted: AnalysisResult = {
+      return {
         imageUrl: historyDetail.imageUrl,
         curation: {
           isAppropriate: historyDetail.curation.isAppropriate,
@@ -102,10 +77,32 @@ function ResultContent() {
         topics: historyDetail.topics,
         engagement: historyDetail.engagement,
         meta: historyDetail.meta,
-      };
-      setResult(converted);
+      } satisfies AnalysisResult;
     }
+    return null;
   }, [historyDetail, isFromHistory]);
+
+  // Effect to handle data loading
+  useEffect(() => {
+    const loadData = async () => {
+      if (historyId) {
+        // Load from history
+        setIsFromHistory(true);
+        fetchDetail(historyId);
+      } else {
+        // Load from sessionStorage (from analyze flow)
+        const storedResult = sessionStorage.getItem("analysisResult");
+        if (storedResult) {
+          setResult(JSON.parse(storedResult));
+          setIsFromHistory(false);
+        } else {
+          // If no data, redirect back to the analyze page
+          router.replace("/analyze");
+        }
+      }
+    };
+    loadData();
+  }, [historyId, fetchDetail, router]);
 
   if (isLoading) {
     return (
@@ -158,7 +155,10 @@ function ResultContent() {
     );
   }
 
-  if (!result) {
+  // Use convertedResult from history if available, otherwise use result from sessionStorage
+  const displayResult = convertedResult ?? result;
+
+  if (!displayResult) {
     return (
       <div className="min-h-screen w-full bg-[#06060A] flex items-center justify-center">
         <p className="text-cyan-400">Loading results...</p>
@@ -166,7 +166,7 @@ function ResultContent() {
     );
   }
 
-  const viralPotential = Math.round(result.engagement.estimatedScore * 100);
+  const viralPotential = Math.round(displayResult.engagement.estimatedScore * 100);
 
   return (
     <div className="min-h-screen w-full bg-[#06060A] relative overflow-hidden">
@@ -188,11 +188,13 @@ function ResultContent() {
               <div className="flex flex-col gap-6">
                 {/* Image Preview */}
                 <div className="border-2 border-cyan-400 rounded-2xl overflow-hidden shadow-lg shadow-cyan-400/30 bg-black">
-                  {result.imageUrl ? (
-                    <img
-                      src={result.imageUrl}
+                  {displayResult.imageUrl ? (
+                    <Image
+                      src={displayResult.imageUrl}
                       alt="Analyzed content"
                       className="w-full h-auto max-h-[24rem] object-contain"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
                     />
                   ) : (
                     <div className="bg-gray-800 h-64 md:h-80 flex items-center justify-center">
@@ -203,7 +205,7 @@ function ResultContent() {
 
                 {/* Tags */}
                 <div className="flex flex-wrap gap-3">
-                  {result.curation.labels.map((label) => (
+                  {displayResult.curation.labels.map((label) => (
                     <span
                       key={label}
                       className="bg-gray-700 text-gray-300 px-4 py-2 rounded-lg text-sm font-semibold uppercase"
@@ -219,7 +221,7 @@ function ResultContent() {
                   <div>
                     <p className="text-gray-400 text-sm">OVERALL SCORE:</p>
                     <p className="text-green-400 font-bold text-lg capitalize">
-                      {result.curation.isAppropriate
+                      {displayResult.curation.isAppropriate
                         ? "Approve"
                         : "Not Approve"}
                     </p>
@@ -279,7 +281,7 @@ function ResultContent() {
 
                   {/* Tips */}
                   <div className="space-y-3">
-                    {result.engagement.suggestions.map((tip, index) => (
+                    {displayResult.engagement.suggestions.map((tip, index) => (
                       <div key={index} className="flex items-start gap-3">
                         <span className="text-yellow-400 text-xl">⚠</span>
                         <div>
@@ -289,7 +291,7 @@ function ResultContent() {
                         </div>
                       </div>
                     ))}
-                    {result.engagement.drivers.map((driver, index) => (
+                    {displayResult.engagement.drivers.map((driver, index) => (
                       <div key={index} className="flex items-start gap-3">
                         <span className="text-green-400 text-xl">✓</span>
                         <div>
@@ -338,10 +340,10 @@ function ResultContent() {
                   {captionView === "main" ? (
                     <>
                       <p className="text-gray-300 text-base mb-6 leading-relaxed">
-                        {result.caption.text}
+                        {displayResult.caption.text}
                       </p>
                       <button
-                        onClick={() => handleCopyCaption(result.caption.text)}
+                        onClick={() => handleCopyCaption(displayResult.caption.text)}
                         className={`w-full font-bold py-2 rounded-lg transition ${
                           copiedCaption
                             ? "bg-green-400 text-green-900"
@@ -353,7 +355,7 @@ function ResultContent() {
                     </>
                   ) : (
                     <div className="space-y-4">
-                      {result.caption.alternatives.map((alt, index) => (
+                      {displayResult.caption.alternatives.map((alt, index) => (
                         <div
                           key={index}
                           className="bg-gray-800/50 p-4 rounded-lg flex justify-between items-start gap-4"
@@ -379,7 +381,7 @@ function ResultContent() {
                     <Music size={16} /> SONIC VIBE
                   </h3>
                   <div className="space-y-3">
-                    {result.songs.map((song) => (
+                    {displayResult.songs.map((song) => (
                       <div key={song.title} className="flex items-center gap-3">
                         <Music size={16} className="text-cyan-400" />
                         <div className="flex-1">
@@ -399,7 +401,7 @@ function ResultContent() {
                     <Tag size={16} /> TOPIC DNA
                   </h3>
                   <div className="space-y-4">
-                    {result.topics.map((topic) => (
+                    {displayResult.topics.map((topic) => (
                       <div key={topic.topic}>
                         <div className="flex justify-between mb-2">
                           <p className="text-gray-300 text-sm">{topic.topic}</p>
