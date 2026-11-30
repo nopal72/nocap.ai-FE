@@ -5,6 +5,7 @@ node_modules/
 coverage/
 
 package-lock.json
+bun.lock
 bun.lockb
 tsconfig.tsbuildinfo
 
