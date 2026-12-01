@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsAuthenticated } from "@/hooks/useIsAuthenticated";
+import { useIsAuthenticated } from "@/features/auth";
 import { User, Menu, X, Zap, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import ParticleCanvas from "@/components/ui/particlecanvas";

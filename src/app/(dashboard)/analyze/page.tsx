@@ -5,8 +5,8 @@ import Image from "next/image";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Upload } from "lucide-react";
 import TopNavbar from "@/components/ui/topnavbar";
-import { useImageAnalysis } from "@/hooks/useImageAnalysis";
-import { useAuth } from "@/hooks/useAuth";
+import { useImageAnalysis } from "@/features/generate";
+import { useAuth } from "@/features/auth";
 
 export default function AnalyzePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);

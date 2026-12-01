@@ -1,7 +1,7 @@
 "use client";
 
-import { authClient, getAuthErrorMessage } from "@/lib/auth";
 import { useState } from "react";
+import { signInSocialGoogle } from "../api/auth.api";
 
 /**
  * Custom hook for handling Google Sign-In logic.
@@ -20,21 +20,10 @@ export const useGoogleSignIn = () => {
     setLoading(true);
     setError(null);
 
-    try {
-      const { error } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}/analyze`,
-      });
+    const result = await signInSocialGoogle(`${window.location.origin}/analyze`);
 
-      if (error) {
-        setError(getAuthErrorMessage(error, "Failed to sign in with Google."));
-        console.error("An error occurred during sign-in:", error);
-        setLoading(false);
-        return;
-      }
-    } catch (err: unknown) {
-      setError(getAuthErrorMessage(err, "An unexpected error occurred during Google sign-in."));
-      console.error("An error occurred during sign-in:", err);
+    if (!result.ok) {
+      setError(result.error);
       setLoading(false);
     }
   };

@@ -5,8 +5,8 @@ import Image from "next/image";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Search, Loader } from "lucide-react";
 import TopNavbar from "@/components/ui/topnavbar";
-import { useHistory, type HistoryItem } from "@/hooks/use-history";
-import { useAuth } from "@/hooks/useAuth";
+import { useHistory, type HistoryItem } from "@/features/history";
+import { useAuth } from "@/features/auth";
 import { useRouter } from "next/navigation";
 
 interface DisplayHistoryItem extends HistoryItem {

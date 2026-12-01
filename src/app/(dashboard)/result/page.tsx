@@ -6,8 +6,8 @@ import Image from "next/image";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Copy, Shield, Music, Tag, Loader } from "lucide-react";
 import TopNavbar from "@/components/ui/topnavbar";
-import { useHistoryDetail } from "@/hooks/useHistoryDetail";
-import { useAuth } from "@/hooks/useAuth";
+import { useHistoryDetail } from "@/features/history";
+import { useAuth } from "@/features/auth";
 
 // Define the structure for the analysis result
 interface AnalysisResult {

@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ParticleCanvas from "@/components/ui/particlecanvas";
 import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
-import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
-import { useSignUp } from "@/hooks/useSignUp";
-import { useIsAuthenticated } from "@/hooks/useIsAuthenticated";
+import { useGoogleSignIn, useIsAuthenticated, useSignUp } from "@/features/auth";
 import Image from "next/image";
 
 export default function SignupPage() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { hasAuthToken } from "@/lib/auth-token";
+import { hasClientAuthToken } from "../api/auth.api";
 
 function subscribeToAuth(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -13,7 +13,7 @@ function subscribeToAuth(callback: () => void) {
 }
 
 function getAuthSnapshot() {
-  return hasAuthToken();
+  return hasClientAuthToken();
 }
 
 function getAuthServerSnapshot() {

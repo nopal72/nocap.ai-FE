@@ -1,7 +1,8 @@
-import { authClient, persistAuthToken } from "@/lib/auth";
-import { hasAuthToken } from "@/lib/auth-token";
-import { useRouter } from "next/navigation";
+"use client";
+
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { getSession } from "../api/auth.api";
 
 export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -10,17 +11,13 @@ export const useAuth = () => {
   useEffect(() => {
     let cancelled = false;
 
-    const isAuthenticated = async () => {
+    const checkSession = async () => {
       try {
-        const { data } = await authClient.getSession();
+        const { authenticated } = await getSession();
 
         if (cancelled) return;
 
-        if (data) {
-          // Sync session token for Bearer API requests after OAuth or cookie-only sessions.
-          if (!hasAuthToken() && data.session?.token) {
-            persistAuthToken(data.session.token);
-          }
+        if (authenticated) {
           setIsLoading(false);
         } else {
           router.replace("/login");
@@ -31,7 +28,8 @@ export const useAuth = () => {
         }
       }
     };
-    isAuthenticated();
+
+    checkSession();
 
     return () => {
       cancelled = true;

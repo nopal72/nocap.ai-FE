@@ -1,43 +1,18 @@
+"use client";
+
 import { useState, useCallback, useRef } from "react";
-import { apiClient } from "@/lib/api-client";
 import { formatApiErrorMessage, parseApiError } from "@/lib/api-error";
-import { getAuthToken } from "@/lib/auth-token";
-
-export const DEFAULT_HISTORY_LIMIT = 20;
-export const MAX_HISTORY_LIMIT = 50;
-
-function clampHistoryLimit(limit: number): number {
-  if (!Number.isFinite(limit)) return DEFAULT_HISTORY_LIMIT;
-  return Math.min(Math.max(1, Math.floor(limit)), MAX_HISTORY_LIMIT);
-}
-
-/**
- * Type definitions based on the API contract for generation history.
- */
-export interface HistoryItem {
-  id: string;
-  fileKey: string;
-  imageUrl: string;
-  engagement: { estimatedScore: number } | null;
-  createdAt: string;
-}
-
-interface PageInfo {
-  limit: number;
-  nextCursor: string | null;
-  hasNextPage: boolean;
-}
-
-interface HistoryResponse {
-  items: HistoryItem[];
-  pageInfo: PageInfo;
-}
-
-type FetchStatus = "idle" | "loading" | "success" | "error";
-
-interface UseHistoryProps {
-  limit?: number;
-}
+import {
+  clampHistoryLimit,
+  DEFAULT_HISTORY_LIMIT,
+  fetchHistoryList,
+} from "../api/history.api";
+import type {
+  FetchStatus,
+  HistoryItem,
+  PageInfo,
+  UseHistoryProps,
+} from "../types/history.types";
 
 /**
  * Custom hook to fetch and manage generation history with cursor-based pagination.
@@ -59,34 +34,17 @@ export const useHistory = ({ limit = DEFAULT_HISTORY_LIMIT }: UseHistoryProps = 
 
   const fetchHistory = useCallback(
     async (cursor?: string | null) => {
-      // Prevent multiple simultaneous requests
       if (isFetchingRef.current) return;
 
       isFetchingRef.current = true;
       setStatus("loading");
       setError(null);
 
-      const token = getAuthToken();
-
       try {
-        const params: Record<string, string | number> = {
+        const { items: newItems, pageInfo: newPageInfo } = await fetchHistoryList({
           limit: clampedLimit,
-        };
-        if (cursor) {
-          params.cursor = cursor;
-        }
-
-        const response = await apiClient.get<HistoryResponse>("/generate/history", {
-          params,
-          ...(token
-            ? {
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-              }
-            : {}),
+          cursor,
         });
-        const { items: newItems, pageInfo: newPageInfo } = response.data;
 
         setItems((prev) => (cursor ? [...prev, ...newItems] : newItems));
         setPageInfo(newPageInfo);

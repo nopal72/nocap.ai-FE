@@ -1,54 +1,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { apiClient } from "@/lib/api-client";
 import { formatApiErrorMessage, parseApiError } from "@/lib/api-error";
-
-/**
- * Type definitions based on the API contract for detailed history.
- */
-export interface DetailedHistoryItem {
-  id: string;
-  fileKey: string;
-  accessUrl?: string;
-  tasks?: string[];
-  imageUrl?: string;
-  curation: {
-    isAppropriate: boolean;
-    labels: string[];
-    risk: string;
-    notes: string;
-  };
-  caption: {
-    text: string;
-    alternatives: string[];
-  };
-  songs: Array<{
-    title: string;
-    artist: string;
-    reason: string;
-  }>;
-  topics: Array<{
-    topic: string;
-    confidence: number;
-  }>;
-  engagement: {
-    estimatedScore: number;
-    estimatedLikes?: number;
-    drivers: string[];
-    suggestions: string[];
-  };
-  meta: {
-    language: string;
-    generatedAt: string;
-  };
-}
-
-interface DetailHistoryResponse {
-  item: DetailedHistoryItem;
-}
-
-type FetchStatus = "idle" | "loading" | "success" | "error";
+import { fetchHistoryDetail } from "../api/history.api";
+import type { DetailedHistoryItem, FetchStatus } from "../types/history.types";
 
 /**
  * Custom hook to fetch detailed history for a specific entry.
@@ -72,9 +27,7 @@ export const useHistoryDetail = (historyId?: string) => {
     setError(null);
 
     try {
-      const response = await apiClient.get<DetailHistoryResponse>(`/generate/history/${id}`);
-      const { item: detailedItem } = response.data;
-
+      const detailedItem = await fetchHistoryDetail(id);
       setItem(detailedItem);
       setStatus("success");
     } catch (err: unknown) {
@@ -84,7 +37,6 @@ export const useHistoryDetail = (historyId?: string) => {
     }
   }, []);
 
-  // Auto-fetch if historyId is provided
   const loadDetail = useCallback(async () => {
     if (historyId) {
       await fetchDetail(historyId);

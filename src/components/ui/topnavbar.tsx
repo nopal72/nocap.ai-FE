@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, Menu, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useSignOut } from "@/hooks/useSignOut";
+import { useSignOut } from "@/features/auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
