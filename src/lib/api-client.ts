@@ -1,5 +1,6 @@
 import axios from "axios";
 import Cookies from "js-cookie";
+import { attachErrorInterceptor } from "./api-error";
 
 // Fungsi untuk mendapatkan token autentikasi dari cookies
 const getSessionToken = (): string | null => {
@@ -27,3 +28,5 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
+attachErrorInterceptor(apiClient);

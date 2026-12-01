@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Cookies from "js-cookie";
 import imageCompression from "browser-image-compression";
 import { apiClient } from "@/lib/api-client";
+import { formatApiErrorMessage, parseApiError, type ParsedApiError } from "@/lib/api-error";
 
 // Define the structure for the analysis result based on your mock handler
 interface AnalysisResult {
@@ -45,13 +46,32 @@ export const useImageAnalysis = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<ParsedApiError | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const router = useRouter();
+
+  const isCoolingDown = cooldownSeconds > 0;
+
+  useEffect(() => {
+    if (!isCoolingDown) return;
+
+    const intervalId = setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [isCoolingDown]);
 
   const generateAnalysis = useCallback(
     async (file: File) => {
+      if (cooldownSeconds > 0) {
+        return;
+      }
+
       // 1. Reset state for a new run
       setLoadingState("presigning");
       setError(null);
+      setApiError(null);
       setUploadProgress(0);
       setAnalysisResult(null);
 
@@ -130,21 +150,16 @@ export const useImageAnalysis = () => {
         setLoadingState("success");
         router.push("/result");
       } catch (e: unknown) {
-        // Menangani error dari Axios dengan lebih baik
-        if (axios.isAxiosError(e) && e.response) {
-          // e.response.data mungkin berisi pesan error dari backend
-          const errorMessage =
-            e.response.data?.message ||
-            e.response.statusText ||
-            "An error occurred during the request.";
-          setError(`Error: ${e.response.status} - ${errorMessage}`);
-        } else {
-          setError(e instanceof Error ? e.message : "An unexpected error occurred.");
+        const parsed = parseApiError(e);
+        setApiError(parsed);
+        setError(formatApiErrorMessage(parsed));
+        if (parsed.isRateLimited) {
+          setCooldownSeconds(parsed.retryAfterSeconds ?? 60);
         }
         setLoadingState("error");
       }
     },
-    [router]
+    [router, cooldownSeconds]
   );
 
   return {
@@ -153,5 +168,8 @@ export const useImageAnalysis = () => {
     uploadProgress,
     analysisResult,
     error,
+    apiError,
+    cooldownSeconds,
+    isRateLimited: isCoolingDown,
   };
 };

@@ -12,6 +12,7 @@
 // }
 
 import axios from "axios";
+import { attachErrorInterceptor } from "./api-error";
 
 const apiInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BASE_URL,
@@ -20,5 +21,7 @@ const apiInstance = axios.create({
     // "Origin": "http://localhost:3000",
   },
 });
+
+attachErrorInterceptor(apiInstance);
 
 export default apiInstance;
