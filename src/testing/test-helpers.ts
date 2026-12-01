@@ -1,19 +1,17 @@
-import { clearAuthToken, setAuthToken } from "@/lib/auth-token";
-
 /**
- * Helper function untuk set mock token untuk development/testing
- * Gunakan ini hanya saat developing tanpa backend authentication
+ * Development/testing session helpers.
+ * With HttpOnly cookie auth, session state is managed by the backend/MSW handlers.
  */
-export const setMockAuthToken = () => {
-  const mockToken = "MOCK_JWT_TOKEN_FOR_DEVELOPMENT";
-  setAuthToken(mockToken);
-  console.log("[Test Helper] Mock token set:", mockToken);
+let mockSessionOverride: boolean | null = null;
+
+export const setMockAuthSession = (authenticated = true) => {
+  mockSessionOverride = authenticated;
+  console.log("[Test Helper] Mock auth session set:", authenticated);
 };
 
-/**
- * Helper function untuk clear mock token
- */
-export const clearMockAuthToken = () => {
-  clearAuthToken();
-  console.log("[Test Helper] Mock token cleared");
+export const clearMockAuthSession = () => {
+  mockSessionOverride = false;
+  console.log("[Test Helper] Mock auth session cleared");
 };
+
+export const getMockAuthSessionOverride = (): boolean | null => mockSessionOverride;

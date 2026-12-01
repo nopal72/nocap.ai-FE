@@ -1,10 +1,28 @@
 import { http, HttpResponse } from "msw";
 import { env } from "@/config/env";
+import { getMockAuthSessionOverride } from "../test-helpers";
 
 import user from "./data/userData.json";
 
 const API_BASE_URL = env.NEXT_PUBLIC_BASE_URL;
-const AUTH_PREFIXES = [`${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`];
+const API_PREFIXES = Array.from(
+  new Set(["/api/proxy", ...(API_BASE_URL ? [API_BASE_URL] : [])])
+);
+const AUTH_PREFIXES = Array.from(
+  new Set([
+    "/api/auth",
+    `${API_BASE_URL}/auth`,
+    `${API_BASE_URL}/api/auth`,
+  ])
+);
+
+const SESSION_COOKIE_KEYS = [
+  "better-auth.session_token=",
+  "__Secure-better-auth.session_token=",
+  "auth_token=",
+] as const;
+
+let mockSessionActive = false;
 
 const ACCEPTED_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -48,12 +66,25 @@ function getBearerToken(request: Request): string | null {
   return null;
 }
 
-function requireBearerAuth(request: Request): Response | string {
+function hasSessionCookie(request: Request): boolean {
+  const cookieHeader = request.headers.get("Cookie");
+  if (!cookieHeader) return false;
+  return SESSION_COOKIE_KEYS.some((key) => cookieHeader.includes(key));
+}
+
+function isMockSessionActive(): boolean {
+  const override = getMockAuthSessionOverride();
+  return override !== null ? override : mockSessionActive;
+}
+
+function requireAuth(request: Request): Response | string {
   const token = getBearerToken(request);
-  if (!token) {
-    return apiError(401, "Unauthorized", "AUTH_REQUIRED");
-  }
-  return token;
+  if (token) return token;
+
+  if (hasSessionCookie(request)) return "cookie-session";
+  if (isMockSessionActive()) return "mock-session";
+
+  return apiError(401, "Unauthorized", "AUTH_REQUIRED");
 }
 
 function isRateLimited(key: string): boolean {
@@ -88,6 +119,7 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
       return apiError(401, "Invalid email or password", "INVALID_CREDENTIALS");
     }
 
+    mockSessionActive = true;
     return HttpResponse.json(user);
   }),
 
@@ -106,6 +138,7 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
       return apiError(422, "Email and name are required", "VALIDATION_FAILED");
     }
 
+    mockSessionActive = true;
     const now = new Date().toISOString();
     return HttpResponse.json(
       {
@@ -134,6 +167,8 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
       return apiError(400, "Invalid provider or token", "INVALID_PROVIDER");
     }
 
+    mockSessionActive = true;
+    mockSessionActive = true;
     const now = new Date().toISOString();
     return HttpResponse.json({
       token: "JWT_OR_SESSION_TOKEN",
@@ -152,14 +187,15 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
   }),
 
   http.post(`${prefix}/sign-out`, () => {
+    mockSessionActive = false;
     return HttpResponse.json({ success: true });
   }),
 
   http.get(`${prefix}/get-session`, ({ request }) => {
     const bearerToken = getBearerToken(request);
-    const hasCookieSession = request.headers.get("Cookie")?.includes("auth_token=");
+    const hasCookie = hasSessionCookie(request);
 
-    if (!bearerToken && !hasCookieSession) {
+    if (!bearerToken && !hasCookie && !isMockSessionActive()) {
       return apiError(401, "Unauthorized", "AUTH_REQUIRED");
     }
 
@@ -182,15 +218,13 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
   }),
 ]);
 
-export const handlers = [
-  ...authHandlers,
-
+const apiHandlers = API_PREFIXES.flatMap((prefix) => [
   // =================================================================
   // == IMAGE PROCESSING HANDLERS
   // =================================================================
 
-  http.post(`${API_BASE_URL}/image/get-presign-url`, async ({ request }) => {
-    const auth = requireBearerAuth(request);
+  http.post(`${prefix}/image/get-presign-url`, async ({ request }) => {
+    const auth = requireAuth(request);
     if (auth instanceof Response) return auth;
 
     const { contentType, fileName, fileSize } = (await request
@@ -229,8 +263,8 @@ export const handlers = [
     });
   }),
 
-  http.post(`${API_BASE_URL}/image/get-access-url`, async ({ request }) => {
-    const auth = requireBearerAuth(request);
+  http.post(`${prefix}/image/get-access-url`, async ({ request }) => {
+    const auth = requireAuth(request);
     if (auth instanceof Response) return auth;
 
     const { fileKey } = (await request.json().catch(() => ({}))) as {
@@ -250,17 +284,12 @@ export const handlers = [
     });
   }),
 
-  http.put("https://mock-bucket.s3.amazonaws.com/*", async () => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    return new HttpResponse(null, { status: 200 });
-  }),
-
   // =================================================================
   // == AI GENERATION & HISTORY HANDLERS
   // =================================================================
 
-  http.post(`${API_BASE_URL}/generate/from-image`, async ({ request }) => {
-    const auth = requireBearerAuth(request);
+  http.post(`${prefix}/generate/from-image`, async ({ request }) => {
+    const auth = requireAuth(request);
     if (auth instanceof Response) return auth;
 
     const { fileKey } = (await request.json().catch(() => ({}))) as {
@@ -328,8 +357,8 @@ export const handlers = [
     });
   }),
 
-  http.get(`${API_BASE_URL}/generate/history`, ({ request }) => {
-    const auth = requireBearerAuth(request);
+  http.get(`${prefix}/generate/history`, ({ request }) => {
+    const auth = requireAuth(request);
     if (auth instanceof Response) return auth;
 
     const url = new URL(request.url);
@@ -372,8 +401,8 @@ export const handlers = [
     });
   }),
 
-  http.get(`${API_BASE_URL}/generate/history/:id`, ({ params, request }) => {
-    const auth = requireBearerAuth(request);
+  http.get(`${prefix}/generate/history/:id`, ({ params, request }) => {
+    const auth = requireAuth(request);
     if (auth instanceof Response) return auth;
 
     const { id } = params;
@@ -442,5 +471,14 @@ export const handlers = [
         },
       },
     });
+  }),
+]);
+
+export const handlers = [
+  ...authHandlers,
+  ...apiHandlers,
+  http.put("https://mock-bucket.s3.amazonaws.com/*", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return new HttpResponse(null, { status: 200 });
   }),
 ];

@@ -1,19 +1,13 @@
-import {
-  authClient,
-  extractAuthToken,
-  getAuthErrorMessage,
-  persistAuthToken,
-} from "@/lib/auth";
-import { clearAuthToken, hasAuthToken } from "@/lib/auth-token";
+import { authClient, getAuthErrorMessage } from "@/lib/auth";
 import type { SignInParams, SignUpParams } from "../types/auth.types";
 
 export type AuthActionResult = { ok: true } | { ok: false; error: string };
 export type SignUpActionResult =
-  | { ok: true; hasToken: boolean }
+  | { ok: true; hasSession: boolean }
   | { ok: false; error: string };
 
 /**
- * Authenticates a user with email and password and persists the session token.
+ * Authenticates a user with email and password via Better Auth HttpOnly cookies.
  */
 export async function signInEmail({
   email,
@@ -21,26 +15,13 @@ export async function signInEmail({
   rememberMe,
 }: SignInParams): Promise<AuthActionResult> {
   try {
-    let tokenFromHeader: string | null = null;
-    const { data, error } = await authClient.signIn.email(
-      { email, password, rememberMe },
-      {
-        onSuccess: (ctx) => {
-          tokenFromHeader = extractAuthToken(ctx.response.headers, ctx.data);
-          persistAuthToken(tokenFromHeader);
-        },
-      }
-    );
+    const { error } = await authClient.signIn.email({ email, password, rememberMe });
 
     if (error) {
       return {
         ok: false,
         error: getAuthErrorMessage(error, "An unknown error occurred."),
       };
-    }
-
-    if (!tokenFromHeader) {
-      persistAuthToken(extractAuthToken(null, data));
     }
 
     return { ok: true };
@@ -53,7 +34,7 @@ export async function signInEmail({
 }
 
 /**
- * Registers a new user with email and password and persists any returned token.
+ * Registers a new user with email and password via Better Auth HttpOnly cookies.
  */
 export async function signUpEmail({
   email,
@@ -61,16 +42,7 @@ export async function signUpEmail({
   password,
 }: SignUpParams): Promise<SignUpActionResult> {
   try {
-    let tokenFromHeader: string | null = null;
-    const { data, error } = await authClient.signUp.email(
-      { email, name, password },
-      {
-        onSuccess: (ctx) => {
-          tokenFromHeader = extractAuthToken(ctx.response.headers, ctx.data);
-          persistAuthToken(tokenFromHeader);
-        },
-      }
-    );
+    const { data, error } = await authClient.signUp.email({ email, name, password });
 
     if (error) {
       return {
@@ -79,12 +51,13 @@ export async function signUpEmail({
       };
     }
 
-    const token = tokenFromHeader ?? extractAuthToken(null, data);
-    if (token) {
-      persistAuthToken(token);
-    }
+    const hasSession = Boolean(
+      data &&
+        typeof data === "object" &&
+        (("session" in data && data.session) || ("token" in data && data.token))
+    );
 
-    return { ok: true, hasToken: Boolean(token) };
+    return { ok: true, hasSession };
   } catch (err: unknown) {
     console.error("An error occurred during sign-up:", err);
     return {
@@ -123,43 +96,37 @@ export async function signInSocialGoogle(callbackURL: string): Promise<AuthActio
 }
 
 /**
- * Fetches the current Better Auth session and syncs the bearer token cookie if needed.
+ * Fetches the current Better Auth session using HttpOnly cookies.
  */
-export async function getSession(): Promise<{ authenticated: boolean }> {
+export async function getSession(): Promise<{
+  authenticated: boolean;
+  session: unknown | null;
+  user: unknown | null;
+}> {
   const { data } = await authClient.getSession();
 
-  if (data) {
-    // Sync session token for Bearer API requests after OAuth or cookie-only sessions.
-    if (!hasAuthToken() && data.session?.token) {
-      persistAuthToken(data.session.token);
-    }
-    return { authenticated: true };
+  if (data?.session) {
+    return {
+      authenticated: true,
+      session: data.session,
+      user: data.user ?? null,
+    };
   }
 
-  return { authenticated: false };
+  return { authenticated: false, session: null, user: null };
 }
 
 /**
- * Signs out the current user on the server and always clears client token state.
+ * Signs out the current user on the server so the HttpOnly session cookie is cleared.
  */
 export async function signOut(): Promise<void> {
   try {
     const { error } = await authClient.signOut();
 
     if (error && error.message) {
-      // Even if the server fails, the user is logged out on the client.
       console.error("Sign out failed on server.", error.message);
     }
   } catch (err) {
     console.error("Sign out request failed.", err);
-  } finally {
-    clearAuthToken();
   }
-}
-
-/**
- * Checks whether a client-side auth token is currently stored.
- */
-export function hasClientAuthToken(): boolean {
-  return hasAuthToken();
 }

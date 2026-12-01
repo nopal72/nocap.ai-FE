@@ -3,7 +3,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import imageCompression from "browser-image-compression";
-import { hasAuthToken } from "@/lib/auth-token";
 import { formatApiErrorMessage, parseApiError, type ParsedApiError } from "@/lib/api-error";
 import {
   generateFromImage,
@@ -58,12 +57,6 @@ export const useImageAnalysis = () => {
       setApiError(null);
       setUploadProgress(0);
       setAnalysisResult(null);
-
-      if (!hasAuthToken()) {
-        setError("Authentication token not found. Please sign in again.");
-        setLoadingState("error");
-        return;
-      }
 
       try {
         const MAX_SIZE_MB = 2;

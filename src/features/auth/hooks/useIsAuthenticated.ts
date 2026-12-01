@@ -1,29 +1,36 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { hasClientAuthToken } from "../api/auth.api";
-
-function subscribeToAuth(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("focus", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("focus", callback);
-  };
-}
-
-function getAuthSnapshot() {
-  return hasClientAuthToken();
-}
-
-function getAuthServerSnapshot() {
-  return false;
-}
+import { useEffect, useState } from "react";
+import { getSession } from "../api/auth.api";
 
 /**
- * Reads the `auth_token` cookie as an external store so authentication state
- * can be derived during render without a `setState` inside an effect.
+ * Checks session state via `getSession()` without reading client-side tokens.
  */
-export function useIsAuthenticated() {
-  return useSyncExternalStore(subscribeToAuth, getAuthSnapshot, getAuthServerSnapshot);
+export function useIsAuthenticated(): boolean {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkSession = async () => {
+      try {
+        const data = await getSession();
+        if (!cancelled) {
+          setIsAuthenticated(Boolean(data?.session));
+        }
+      } catch {
+        if (!cancelled) {
+          setIsAuthenticated(false);
+        }
+      }
+    };
+
+    checkSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return isAuthenticated;
 }

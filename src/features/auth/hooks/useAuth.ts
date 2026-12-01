@@ -13,14 +13,14 @@ export const useAuth = () => {
 
     const checkSession = async () => {
       try {
-        const { authenticated } = await getSession();
+        const data = await getSession();
 
         if (cancelled) return;
 
-        if (authenticated) {
-          setIsLoading(false);
-        } else {
+        if (!data?.session) {
           router.replace("/login");
+        } else {
+          setIsLoading(false);
         }
       } catch {
         if (!cancelled) {

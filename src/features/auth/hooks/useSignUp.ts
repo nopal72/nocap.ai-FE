@@ -31,7 +31,7 @@ export const useSignUp = () => {
         return;
       }
 
-      router.push(result.hasToken ? "/analyze" : "/login");
+      router.push(result.hasSession ? "/analyze" : "/login");
     } finally {
       setLoading(false);
     }

@@ -1,5 +1,4 @@
 import { apiClient } from "@/lib/api-client";
-import { getAuthToken } from "@/lib/auth-token";
 import type {
   DetailedHistoryItem,
   HistoryDetailResponse,
@@ -24,7 +23,6 @@ export async function fetchHistoryList({
   limit: number;
   cursor?: string | null;
 }): Promise<HistoryResponse> {
-  const token = getAuthToken();
   const params: Record<string, string | number> = {
     limit: clampHistoryLimit(limit),
   };
@@ -34,13 +32,6 @@ export async function fetchHistoryList({
 
   const response = await apiClient.get<HistoryResponse>("/generate/history", {
     params,
-    ...(token
-      ? {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      : {}),
   });
 
   return response.data;

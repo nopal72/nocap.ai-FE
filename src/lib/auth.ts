@@ -1,6 +1,5 @@
 import { createAuthClient } from "better-auth/client";
 import { env } from "@/config/env";
-import { setAuthToken } from "./auth-token";
 
 const baseURL =
   env.NEXT_PUBLIC_BETTER_AUTH_URL ||
@@ -14,37 +13,6 @@ export const authClient = createAuthClient({
     credentials: "include",
   },
 });
-
-/**
- * Extracts a session bearer token from Better Auth response headers or payload.
- */
-export function extractAuthToken(
-  headers?: Headers | null,
-  data?: unknown
-): string | null {
-  const headerToken = headers?.get("set-auth-token");
-  if (headerToken && headerToken.trim().length > 0) {
-    return headerToken;
-  }
-
-  if (data && typeof data === "object" && "token" in data) {
-    const bodyToken = (data as { token?: unknown }).token;
-    if (typeof bodyToken === "string" && bodyToken.trim().length > 0) {
-      return bodyToken;
-    }
-  }
-
-  return null;
-}
-
-/**
- * Persists the auth token in the client cookie used by proxy middleware and API client.
- */
-export function persistAuthToken(token: string | null): void {
-  if (token) {
-    setAuthToken(token);
-  }
-}
 
 /**
  * Formats Better Auth or unexpected errors into a user-facing message.
