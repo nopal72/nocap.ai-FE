@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  authClient,
+  extractAuthToken,
+  getAuthErrorMessage,
+  persistAuthToken,
+} from "@/lib/auth";
 
 /**
  * Defines the structure for the sign-up function parameters.
@@ -27,30 +33,38 @@ export const useSignUp = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const signUp = async ({ email, name, password, rememberMe }: SignUpParams) => {
+  const signUp = async ({ email, name, password }: SignUpParams) => {
     setLoading(true);
     setError(null);
 
     try {
-      const apiBaseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-      const response = await fetch(`${apiBaseUrl}/auth/sign-up/email`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, name, password, rememberMe }),
-      });
+      let tokenFromHeader: string | null = null;
+      const { data, error } = await authClient.signUp.email(
+        { email, name, password },
+        {
+          onSuccess: (ctx) => {
+            tokenFromHeader = extractAuthToken(ctx.response.headers, ctx.data);
+            persistAuthToken(tokenFromHeader);
+          },
+        }
+      );
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to sign up.");
+      if (error) {
+        setError(getAuthErrorMessage(error, "Failed to sign up."));
+        return;
       }
 
-      // On successful sign-up, redirect to the login page
-      router.push("/login");
+      const token = tokenFromHeader ?? extractAuthToken(null, data);
+      if (token) {
+        persistAuthToken(token);
+        router.push("/analyze");
+      } else {
+        router.push("/login");
+      }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+      setError(getAuthErrorMessage(err, "An unexpected error occurred."));
       console.error("An error occurred during sign-up:", err);
+    } finally {
       setLoading(false);
     }
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { authClient } from "@/lib/auth";
+import { authClient, getAuthErrorMessage } from "@/lib/auth";
 import { useState } from "react";
 
 /**
@@ -20,22 +20,22 @@ export const useGoogleSignIn = () => {
     setLoading(true);
     setError(null);
 
-    // const data = await apiInstance.post<{url: string}>('/auth/sign-in/social',{
-    //   provider: 'google',
-    //   callbackURL: `${window.location.origin}/auth/callback/google`
-    // });
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/analyze`,
+      });
 
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/analyze`,
-    });
-
-    if (error && error.message) {
-      setError(error.message);
-      console.error("An error occurred during sign-in:", error);
-      // Only stop loading on error, as success navigates away from the page.
+      if (error) {
+        setError(getAuthErrorMessage(error, "Failed to sign in with Google."));
+        console.error("An error occurred during sign-in:", error);
+        setLoading(false);
+        return;
+      }
+    } catch (err: unknown) {
+      setError(getAuthErrorMessage(err, "An unexpected error occurred during Google sign-in."));
+      console.error("An error occurred during sign-in:", err);
       setLoading(false);
-      return;
     }
   };
 
