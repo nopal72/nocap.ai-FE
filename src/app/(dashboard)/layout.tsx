@@ -1,12 +1,1 @@
-import type { ReactNode } from "react";
-import { verifySession } from "@/lib/dal";
-
-export default async function DashboardLayout({
-  children,
-}: Readonly<{
-  children: ReactNode;
-}>) {
-  await verifySession();
-
-  return <>{children}</>;
-}
+export { DashboardLayout as default } from "@/components/layouts/DashboardLayout";
