@@ -1,9 +1,10 @@
 import { createAuthClient } from "better-auth/client";
-import Cookies from "js-cookie";
+import { env } from "@/config/env";
+import { setAuthToken } from "./auth-token";
 
 const baseURL =
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
-  process.env.NEXT_PUBLIC_BASE_URL ||
+  env.NEXT_PUBLIC_BETTER_AUTH_URL ||
+  env.NEXT_PUBLIC_BASE_URL ||
   undefined;
 
 export const authClient = createAuthClient({
@@ -41,7 +42,7 @@ export function extractAuthToken(
  */
 export function persistAuthToken(token: string | null): void {
   if (token) {
-    Cookies.set("auth_token", token, { path: "/" });
+    setAuthToken(token);
   }
 }
 

@@ -3,9 +3,9 @@
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import Cookies from "js-cookie";
 import imageCompression from "browser-image-compression";
 import { apiClient } from "@/lib/api-client";
+import { hasAuthToken } from "@/lib/auth-token";
 import { formatApiErrorMessage, parseApiError, type ParsedApiError } from "@/lib/api-error";
 
 // Define the structure for the analysis result based on the backend GenerateResponseSchema
@@ -85,7 +85,7 @@ export const useImageAnalysis = () => {
       setAnalysisResult(null);
 
       // apiClient's interceptor handles the token. We just check if it exists.
-      if (!Cookies.get("auth_token")) {
+      if (!hasAuthToken()) {
         setError("Authentication token not found. Please sign in again.");
         setLoadingState("error");
         return;

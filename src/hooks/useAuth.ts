@@ -1,5 +1,5 @@
 import { authClient, persistAuthToken } from "@/lib/auth";
-import Cookies from "js-cookie";
+import { hasAuthToken } from "@/lib/auth-token";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -18,7 +18,7 @@ export const useAuth = () => {
 
         if (data) {
           // Sync session token for Bearer API requests after OAuth or cookie-only sessions.
-          if (!Cookies.get("auth_token") && data.session?.token) {
+          if (!hasAuthToken() && data.session?.token) {
             persistAuthToken(data.session.token);
           }
           setIsLoading(false);

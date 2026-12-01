@@ -1,8 +1,8 @@
 "use client";
 
 import { authClient } from "@/lib/auth";
+import { clearAuthToken } from "@/lib/auth-token";
 import { useRouter } from "next/navigation";
-import Cookies from "js-cookie";
 
 export const useSignOut = () => {
   const router = useRouter();
@@ -19,10 +19,7 @@ export const useSignOut = () => {
       console.error("Sign out request failed.", err);
     } finally {
       // Remove the token from cookies and local storage.
-      Cookies.remove("auth_token", { path: "/" });
-      Cookies.remove("auth_token");
-      localStorage.removeItem("auth_token");
-      localStorage.removeItem("session_token");
+      clearAuthToken();
 
       // Always redirect after attempting to sign out.
       router.push("/");

@@ -1,8 +1,9 @@
 import { http, HttpResponse } from "msw";
+import { env } from "@/config/env";
 
 import user from "./data/userData.json";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "";
+const API_BASE_URL = env.NEXT_PUBLIC_BASE_URL;
 const AUTH_PREFIXES = [`${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`];
 
 const ACCEPTED_IMAGE_MIME_TYPES = new Set([

@@ -1,5 +1,7 @@
+import { env } from "@/config/env";
+
 export async function enableMocking() {
-  if (process.env.NODE_ENV !== "development") {
+  if (env.NODE_ENV !== "development") {
     return;
   }
 

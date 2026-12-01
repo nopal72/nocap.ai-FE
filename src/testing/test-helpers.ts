@@ -1,4 +1,4 @@
-import Cookies from "js-cookie";
+import { clearAuthToken, setAuthToken } from "@/lib/auth-token";
 
 /**
  * Helper function untuk set mock token untuk development/testing
@@ -6,7 +6,7 @@ import Cookies from "js-cookie";
  */
 export const setMockAuthToken = () => {
   const mockToken = "MOCK_JWT_TOKEN_FOR_DEVELOPMENT";
-  Cookies.set("auth_token", mockToken, { path: "/" });
+  setAuthToken(mockToken);
   console.log("[Test Helper] Mock token set:", mockToken);
 };
 
@@ -14,6 +14,6 @@ export const setMockAuthToken = () => {
  * Helper function untuk clear mock token
  */
 export const clearMockAuthToken = () => {
-  Cookies.remove("auth_token");
+  clearAuthToken();
   console.log("[Test Helper] Mock token cleared");
 };

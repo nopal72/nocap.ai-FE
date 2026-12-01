@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import Cookies from "js-cookie";
+import { hasAuthToken } from "@/lib/auth-token";
 
 function subscribeToAuth(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -13,7 +13,7 @@ function subscribeToAuth(callback: () => void) {
 }
 
 function getAuthSnapshot() {
-  return !!Cookies.get("auth_token");
+  return hasAuthToken();
 }
 
 function getAuthServerSnapshot() {

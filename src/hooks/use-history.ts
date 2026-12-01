@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef } from "react";
 import { apiClient } from "@/lib/api-client";
 import { formatApiErrorMessage, parseApiError } from "@/lib/api-error";
-import Cookies from "js-cookie";
+import { getAuthToken } from "@/lib/auth-token";
 
 export const DEFAULT_HISTORY_LIMIT = 20;
 export const MAX_HISTORY_LIMIT = 50;
@@ -66,7 +66,7 @@ export const useHistory = ({ limit = DEFAULT_HISTORY_LIMIT }: UseHistoryProps = 
       setStatus("loading");
       setError(null);
 
-      const token = Cookies.get("auth_token");
+      const token = getAuthToken();
 
       try {
         const params: Record<string, string | number> = {
