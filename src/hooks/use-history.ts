@@ -18,7 +18,7 @@ export interface HistoryItem {
   id: string;
   fileKey: string;
   imageUrl: string;
-  engagement: { estimatedScore: number };
+  engagement: { estimatedScore: number } | null;
   createdAt: string;
 }
 

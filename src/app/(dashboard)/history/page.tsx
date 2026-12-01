@@ -156,7 +156,8 @@ export default function HistoryPage() {
               <>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                   {displayItems.map((item) => {
-                    const score = item.engagement?.estimatedScore * 100;
+                    const score =
+                      item.engagement !== null ? item.engagement.estimatedScore * 100 : null;
                     return (
                       <div
                         key={item.id}
@@ -196,24 +197,30 @@ export default function HistoryPage() {
                                   stroke="#1f2937"
                                   strokeWidth="2"
                                 />
-                                <circle
-                                  cx="50"
-                                  cy="50"
-                                  r="45"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeDasharray={`${
-                                    45 * 2 * Math.PI * (score / 100)
-                                  } ${45 * 2 * Math.PI}`}
-                                  strokeLinecap="round"
-                                  className={getScoreColorClass(score)}
-                                />
+                                {score !== null && (
+                                  <circle
+                                    cx="50"
+                                    cy="50"
+                                    r="45"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeDasharray={`${
+                                      45 * 2 * Math.PI * (score / 100)
+                                    } ${45 * 2 * Math.PI}`}
+                                    strokeLinecap="round"
+                                    className={getScoreColorClass(score)}
+                                  />
+                                )}
                               </svg>
                               <div className="absolute inset-0 flex items-center justify-center">
-                                <span className="text-lg font-bold text-white">
-                                  {Math.round(score)}%
-                                </span>
+                                {score !== null ? (
+                                  <span className="text-lg font-bold text-white">
+                                    {Math.round(score)}%
+                                  </span>
+                                ) : (
+                                  <span className="text-xs font-semibold text-gray-400">N/A</span>
+                                )}
                               </div>
                             </div>
                           </div>

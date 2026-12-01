@@ -8,8 +8,9 @@ import imageCompression from "browser-image-compression";
 import { apiClient } from "@/lib/api-client";
 import { formatApiErrorMessage, parseApiError, type ParsedApiError } from "@/lib/api-error";
 
-// Define the structure for the analysis result based on your mock handler
+// Define the structure for the analysis result based on the backend GenerateResponseSchema
 interface AnalysisResult {
+  imageUrl?: string;
   accessUrl?: string | null; // Add this to carry the clean URL
   curation: {
     isAppropriate: boolean;
@@ -26,6 +27,14 @@ interface AnalysisResult {
     suggestions: string[];
   };
   meta: { language: string; generatedAt: string };
+}
+
+export interface GenerateAnalysisOptions {
+  follower?: number;
+  hour?: number;
+  day?: number;
+  caption_len?: number;
+  hastag_count?: number;
 }
 
 // Define the possible states of the image processing flow
@@ -63,7 +72,7 @@ export const useImageAnalysis = () => {
   }, [isCoolingDown]);
 
   const generateAnalysis = useCallback(
-    async (file: File) => {
+    async (file: File, options?: GenerateAnalysisOptions) => {
       if (cooldownSeconds > 0) {
         return;
       }
@@ -125,11 +134,17 @@ export const useImageAnalysis = () => {
 
         // 4. Trigger the analysis process with the fileKey
         setLoadingState("analyzing");
+        const now = new Date();
         // Menggunakan apiClient yang sudah memiliki token, dan menambahkan timeout.
         const analysisResponse = await apiClient.post(
           `/generate/from-image`,
           {
             fileKey,
+            follower: options?.follower ?? 0,
+            hour: options?.hour ?? now.getHours(),
+            day: options?.day ?? now.getDay(),
+            caption_len: options?.caption_len ?? 0,
+            hastag_count: options?.hastag_count ?? 0,
             tasks: ["curation", "caption", "songs", "topics", "engagement"],
             language: "id",
             limits: { maxSongs: 5, maxTopics: 8 },
@@ -145,7 +160,11 @@ export const useImageAnalysis = () => {
         setAnalysisResult(result);
 
         // INI BAGIAN PENTING: Menyimpan hasil analisis DAN accessUrl ke session storage
-        sessionStorage.setItem("analysisResult", JSON.stringify({ ...result, accessUrl }));
+        const resolvedAccessUrl = accessUrl ?? result.imageUrl ?? null;
+        sessionStorage.setItem(
+          "analysisResult",
+          JSON.stringify({ ...result, accessUrl: resolvedAccessUrl })
+        );
 
         setLoadingState("success");
         router.push("/result");
