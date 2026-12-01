@@ -1,129 +1,292 @@
 import { http, HttpResponse } from "msw";
 
 import user from "./data/userData.json";
-const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
-export const handlers = [
-  // mockung sign-in endpoint
-  http.post(`${API_BASE_URL}/auth/sign-in/email`, () => {
-    console.log("Mocked sign-in endpoint called");
+const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "";
+const AUTH_PREFIXES = [`${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`];
+
+const ACCEPTED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const MAX_UPLOAD_SIZE_BYTES = 5_242_880;
+const DEFAULT_HISTORY_LIMIT = 20;
+const MAX_HISTORY_LIMIT = 50;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+
+const generateRequestTimestamps = new Map<string, number[]>();
+
+function apiError(
+  status: number,
+  message: string,
+  code: string,
+  hint?: string,
+  headers?: HeadersInit
+) {
+  return HttpResponse.json(
+    {
+      status,
+      message,
+      code,
+      ...(hint ? { hint } : {}),
+    },
+    { status, ...(headers ? { headers } : {}) }
+  );
+}
+
+function getBearerToken(request: Request): string | null {
+  const authHeader = request.headers.get("Authorization");
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice("Bearer ".length).trim();
+    return token.length > 0 ? token : null;
+  }
+  return null;
+}
+
+function requireBearerAuth(request: Request): Response | string {
+  const token = getBearerToken(request);
+  if (!token) {
+    return apiError(401, "Unauthorized", "AUTH_REQUIRED");
+  }
+  return token;
+}
+
+function isRateLimited(key: string): boolean {
+  const now = Date.now();
+  const recent = (generateRequestTimestamps.get(key) || []).filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+  );
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    generateRequestTimestamps.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  generateRequestTimestamps.set(key, recent);
+  return false;
+}
+
+function clampHistoryLimit(rawLimit: string | null): number {
+  if (!rawLimit) return DEFAULT_HISTORY_LIMIT;
+  const parsed = Number.parseInt(rawLimit, 10);
+  if (Number.isNaN(parsed)) return DEFAULT_HISTORY_LIMIT;
+  return Math.min(Math.max(1, parsed), MAX_HISTORY_LIMIT);
+}
+
+const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
+  http.post(`${prefix}/sign-in/email`, async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as {
+      email?: string;
+      password?: string;
+    };
+
+    if (!body.email || !body.password || body.email === "invalid@example.com") {
+      return apiError(401, "Invalid email or password", "INVALID_CREDENTIALS");
+    }
+
     return HttpResponse.json(user);
   }),
 
-  // mocking sign-up endpoint
-  http.post(`${API_BASE_URL}/auth/sign-up/email`, async ({ request }) => {
-    const newUserRequest = (await request.json()) as {
-      email: string;
-      name: string;
+  http.post(`${prefix}/sign-up/email`, async ({ request }) => {
+    const newUserRequest = (await request.json().catch(() => ({}))) as {
+      email?: string;
+      name?: string;
       image?: string;
     };
-    console.log("Mocked sign-up endpoint called with data:", newUserRequest);
 
-    // Simulate an error case if the email is already "in use"
     if (newUserRequest.email === "used@example.com") {
-      return HttpResponse.json(
-        { message: "Email already in use" },
-        { status: 409 } // 409 Conflict is a common status for this error
-      );
+      return apiError(409, "Email already in use", "EMAIL_IN_USE");
     }
 
-    // Simulate a successful registration
+    if (!newUserRequest.email || !newUserRequest.name) {
+      return apiError(422, "Email and name are required", "VALIDATION_FAILED");
+    }
+
     const now = new Date().toISOString();
-    const successResponse = {
-      token: "MOCK_SESSION_JWT_TOKEN", // Session token is issued upon successful signup
+    return HttpResponse.json(
+      {
+        token: "MOCK_SESSION_JWT_TOKEN",
+        user: {
+          id: `usr_${Math.random().toString(36).substring(2, 9)}`,
+          email: newUserRequest.email,
+          name: newUserRequest.name,
+          image: newUserRequest.image || null,
+          emailVerified: false,
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+      { status: 201 }
+    );
+  }),
+
+  http.post(`${prefix}/sign-in/social`, async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as {
+      provider?: string;
+      callbackURL?: string;
+    };
+
+    if (body.provider && body.provider !== "google") {
+      return apiError(400, "Invalid provider or token", "INVALID_PROVIDER");
+    }
+
+    const now = new Date().toISOString();
+    return HttpResponse.json({
+      token: "JWT_OR_SESSION_TOKEN",
       user: {
-        id: `usr_${Math.random().toString(36).substring(2, 9)}`, // Generate a random user ID
-        email: newUserRequest.email,
-        name: newUserRequest.name,
-        image: newUserRequest.image || null,
-        emailVerified: false, // Email is not verified right after signup
+        id: user.user.id,
+        name: user.user.name,
+        email: "jane@example.com",
+        emailVerified: true,
+        image: user.user.image,
         createdAt: now,
         updatedAt: now,
       },
-    };
-
-    return HttpResponse.json(successResponse, { status: 201 }); // 201 Created
+      url: body.callbackURL || "/dashboard",
+      redirect: false,
+    });
   }),
 
-  // mocking sign-out endpoint
-  http.post(`${API_BASE_URL}/auth/sign-out`, () => {
-    console.log("Mocked sign-out endpoint called");
-    return HttpResponse.json({ message: "Signed out successfully" });
+  http.post(`${prefix}/sign-out`, () => {
+    return HttpResponse.json({ success: true });
   }),
+
+  http.get(`${prefix}/get-session`, ({ request }) => {
+    const bearerToken = getBearerToken(request);
+    const hasCookieSession = request.headers.get("Cookie")?.includes("auth_token=");
+
+    if (!bearerToken && !hasCookieSession) {
+      return apiError(401, "Unauthorized", "AUTH_REQUIRED");
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    return HttpResponse.json({
+      session: {
+        id: "sess_123",
+        token: bearerToken || user.token,
+        userId: user.user.id,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        expiresAt: expiresAt.toISOString(),
+        ipAddress: "127.0.0.1",
+        userAgent: "Mozilla/5.0",
+      },
+      user: user.user,
+    });
+  }),
+]);
+
+export const handlers = [
+  ...authHandlers,
 
   // =================================================================
   // == IMAGE PROCESSING HANDLERS
   // =================================================================
 
-  /**
-   * Handler for getting a pre-signed URL to upload an image.
-   * Simulates creating a temporary, secure URL for direct client-side uploads.
-   */
   http.post(`${API_BASE_URL}/image/get-presign-url`, async ({ request }) => {
-    console.log("Mocked get-presign-url endpoint called");
+    const auth = requireBearerAuth(request);
+    if (auth instanceof Response) return auth;
 
-    // 1. Check for authentication
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return new HttpResponse("Unauthorized", { status: 401 });
-    }
-
-    const { contentType, fileName } = (await request.json()) as {
-      contentType: string;
-      fileName: string;
+    const { contentType, fileName, fileSize } = (await request
+      .json()
+      .catch(() => ({}))) as {
+      contentType?: string;
+      fileName?: string;
+      fileSize?: number;
     };
 
-    // 2. Simulate an error for unsupported content types
+    if (!contentType || !ACCEPTED_IMAGE_MIME_TYPES.has(contentType)) {
+      return apiError(400, "Unsupported content type", "UNSUPPORTED_CONTENT_TYPE");
+    }
+
     if (
-      contentType !== "image/png" &&
-      contentType !== "image/jpeg" &&
-      contentType !== "image/webp"
+      fileSize !== undefined &&
+      (typeof fileSize !== "number" || fileSize < 1 || fileSize > MAX_UPLOAD_SIZE_BYTES)
     ) {
-      return HttpResponse.json({ message: "Unsupported content type" }, { status: 400 });
-    }
-
-    // 3. Simulate a successful response
-    const randomKey = `users/usr_123/posts/${Date.now()}-${fileName}`;
-    const successResponse = {
-      uploadUrl: `https://mock-bucket.s3.amazonaws.com/${randomKey}?is-upload-url=true&Signature=...`,
-      fileKey: randomKey,
-      accessUrl: `https://mock-bucket.s3.amazonaws.com/${randomKey}?is-access-url=true&Signature=...`,
-      expiresIn: 300, // 5 minutes
-      maxSize: 5242880, // 5 MB
-    };
-
-    return HttpResponse.json(successResponse);
-  }),
-
-  /**
-   * Handler for generating insights from an uploaded image.
-   * Simulates AI analysis for curation, captions, songs, etc.
-   */
-  http.post(`${API_BASE_URL}/generate/from-image`, async ({ request }) => {
-    console.log("Mocked generate-from-image endpoint called");
-
-    // 1. Check for authentication
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return new HttpResponse("Unauthorized", { status: 401 });
-    }
-
-    const { fileKey } = (await request.json()) as { fileKey: string };
-
-    // 2. Simulate an error if the image key is invalid/not found
-    if (fileKey.includes("not-found")) {
-      return HttpResponse.json(
-        {
-          message: "Image URL not accessible",
-          code: "IMAGE_FETCH_FAILED",
-          hint: "Ensure the image is publicly accessible or provide a valid signed URL.",
-        },
-        { status: 404 }
+      return apiError(
+        422,
+        `File size must be between 1 and ${MAX_UPLOAD_SIZE_BYTES} bytes`,
+        "VALIDATION_FAILED"
       );
     }
 
-    // 3. Simulate a successful analysis response
-    const successResponse = {
+    const safeFileName = fileName || "upload.png";
+    const fileKey = `users/usr_123/posts/${Date.now()}-${safeFileName}`;
+
+    return HttpResponse.json({
+      uploadUrl: `https://mock-bucket.s3.amazonaws.com/${fileKey}?Signature=mock`,
+      fileKey,
+      bucket: "my-bucket",
+      region: "us-east-1",
+      expiresIn: 300,
+      maxSize: MAX_UPLOAD_SIZE_BYTES,
+    });
+  }),
+
+  http.post(`${API_BASE_URL}/image/get-access-url`, async ({ request }) => {
+    const auth = requireBearerAuth(request);
+    if (auth instanceof Response) return auth;
+
+    const { fileKey } = (await request.json().catch(() => ({}))) as {
+      fileKey?: string;
+    };
+
+    if (!fileKey || fileKey.includes("forbidden")) {
+      return apiError(403, "You do not have access to this file", "FORBIDDEN");
+    }
+
+    return HttpResponse.json({
+      accessUrl: `https://mock-bucket.s3.amazonaws.com/${fileKey}?Signature=mock`,
+      fileKey,
+      bucket: "my-bucket",
+      region: "us-east-1",
+      expiresIn: 300,
+    });
+  }),
+
+  http.put("https://mock-bucket.s3.amazonaws.com/*", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return new HttpResponse(null, { status: 200 });
+  }),
+
+  // =================================================================
+  // == AI GENERATION & HISTORY HANDLERS
+  // =================================================================
+
+  http.post(`${API_BASE_URL}/generate/from-image`, async ({ request }) => {
+    const auth = requireBearerAuth(request);
+    if (auth instanceof Response) return auth;
+
+    const { fileKey } = (await request.json().catch(() => ({}))) as {
+      fileKey?: string;
+    };
+
+    if (fileKey?.includes("rate-limit") || isRateLimited(auth)) {
+      return apiError(429, "Too Many Requests", "RATE_LIMITED", undefined, {
+        "Retry-After": "60",
+      });
+    }
+
+    if (!fileKey) {
+      return apiError(422, "fileKey is required", "VALIDATION_FAILED");
+    }
+
+    if (fileKey.includes("not-found")) {
+      return apiError(
+        400,
+        "Image URL not accessible",
+        "IMAGE_FETCH_FAILED",
+        "Ensure the image is publicly accessible or provide a valid signed URL."
+      );
+    }
+
+    return HttpResponse.json({
+      imageUrl: `https://mock-bucket.s3.amazonaws.com/${fileKey}?Signature=mock`,
       curation: {
         isAppropriate: true,
         labels: ["outdoor", "landscape", "nature"],
@@ -132,156 +295,9 @@ export const handlers = [
       },
       caption: {
         text: "Sunset hues over the quiet coastline.",
-        alternatives: ["Golden hour by the sea.", "A calm evening embracing the shore."],
-      },
-      songs: [
-        {
-          title: "WHAT THE FUCK IS THISSSS",
-          artist: "Billie Eilish",
-          reason: "Calm coastal vibe",
-        },
-        {
-          title: "Sunset Lover",
-          artist: "Petit Biscuit",
-          reason: "Warm sunset mood",
-        },
-      ],
-      topics: [
-        { topic: "Travel", confidence: 0.94 },
-        { topic: "Photography", confidence: 0.89 },
-        { topic: "Nature", confidence: 0.87 },
-      ],
-      engagement: {
-        estimatedScore: 0.78,
-        drivers: ["color palette", "subject clarity"],
-        suggestions: ["Add a human subject", "Include location tag"],
-      },
-      meta: { language: "en", generatedAt: new Date().toISOString() },
-    };
-
-    return HttpResponse.json(successResponse);
-  }),
-
-  /**
-   * Handler to intercept the actual file upload to the mock S3 URL.
-   * This prevents the CORS error by simulating a successful upload.
-   */
-  http.put("https://mock-bucket.s3.amazonaws.com/*", async () => {
-    console.log("Mocked S3 upload endpoint called, simulating successful upload.");
-    // Simulate a delay to make the upload progress feel real
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    return new HttpResponse(null, { status: 200 });
-  }),
-
-  /**
-   * Handler for fetching generation history with cursor-based pagination.
-   * Simulates retrieving a list of previously generated image analyses.
-   */
-  http.get(`${API_BASE_URL}/generate/history`, ({ request }) => {
-    console.log("Mocked get-generation-history endpoint called");
-
-    // 1. Check for authentication
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return HttpResponse.json({ message: "Unauthorized", code: "AUTH_REQUIRED" }, { status: 401 });
-    }
-
-    // 2. Parse query parameters
-    const url = new URL(request.url);
-    const limit = parseInt(url.searchParams.get("limit") || "20", 10);
-    const cursor = url.searchParams.get("cursor");
-
-    // 3. Generate mock data
-    const allItems = Array.from({ length: 50 }, (_, i) => ({
-      id: `hist_${String(i + 1).padStart(3, "0")}`,
-      fileKey: `users/123/posts/foto-unik-${i + 1}.jpg`,
-      accessUrl: `https://my-bucket.s3.aws.com/users/123/posts/foto-unik-${i + 1}.jpg`,
-      createdAt: new Date(
-        new Date("2025-12-03T10:00:00Z").getTime() - i * 60 * 60 * 1000
-      ).toISOString(),
-    }));
-
-    // 4. Simulate pagination logic
-    let startIndex = 0;
-    if (cursor) {
-      const cursorIndex = allItems.findIndex((item) => item.id === cursor);
-      if (cursorIndex !== -1) {
-        startIndex = cursorIndex + 1;
-      }
-    }
-
-    const paginatedItems = allItems.slice(startIndex, startIndex + limit);
-    const hasNextPage = startIndex + limit < allItems.length;
-    const nextCursor = hasNextPage ? paginatedItems[paginatedItems.length - 1]?.id : null;
-
-    // 5. Build and return the response
-    const response = {
-      items: paginatedItems,
-      pageInfo: {
-        limit: limit,
-        nextCursor: nextCursor,
-        hasNextPage: hasNextPage,
-      },
-    };
-
-    return HttpResponse.json(response);
-  }),
-
-  /**
-   * Handler for fetching detailed generation history.
-   * Fetch a specific history entry with all analysis results.
-   */
-  http.get(`${API_BASE_URL}/generate/history/:id`, ({ params, request }) => {
-    console.log("Mocked get-generation-history-detail endpoint called");
-
-    // 1. Check for authentication
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return HttpResponse.json({ message: "Unauthorized", code: "AUTH_REQUIRED" }, { status: 401 });
-    }
-
-    // 2. Get history ID from params
-    const { id } = params;
-
-    // 3. Validate history ID format
-    if (!id || typeof id !== "string" || !id.startsWith("hist_")) {
-      return HttpResponse.json(
-        { message: "Invalid history ID", code: "INVALID_ID" },
-        { status: 400 }
-      );
-    }
-
-    // 4. Generate detailed data for this history entry
-    // Parse the ID to get the item number (hist_001 → 1)
-    const itemNumber = parseInt(id.replace("hist_", ""), 10);
-    if (isNaN(itemNumber) || itemNumber < 1 || itemNumber > 50) {
-      return HttpResponse.json(
-        { message: "History entry not found", code: "NOT_FOUND" },
-        { status: 404 }
-      );
-    }
-
-    // 5. Generate base date for this item (same as in history list)
-    const baseDate = new Date("2025-12-03T10:00:00Z");
-    const itemDate = new Date(baseDate.getTime() - (itemNumber - 1) * 60 * 60 * 1000);
-
-    // 6. Build detailed response based on the analysis type
-    const detailedItem = {
-      id: id,
-      fileKey: `users/123/posts/foto-unik-${itemNumber}.jpg`,
-      accessUrl: `https://my-bucket.s3.aws.com/users/123/posts/foto-unik-${itemNumber}.jpg`,
-      tasks: ["curation", "caption", "songs", "topics", "engagement"],
-      curation: {
-        isAppropriate: true,
-        labels: ["outdoor", "landscape", "nature"],
-        risk: "low",
-        notes: "No sensitive content detected.",
-      },
-      caption: {
-        text: `Sunset hues over the quiet coastline - Image ${itemNumber}.`,
         alternatives: [
-          `Golden hour by the sea - Image ${itemNumber}.`,
-          `A calm evening embracing the shore - Image ${itemNumber}.`,
+          "Golden hour by the sea.",
+          "A calm evening embracing the shore.",
         ],
       },
       songs: [
@@ -302,21 +318,128 @@ export const handlers = [
         { topic: "Nature", confidence: 0.87 },
       ],
       engagement: {
-        estimatedScore: 0.75 + (itemNumber % 20) * 0.01, // Vary score based on item number
-        drivers: ["color palette", "subject clarity", "composition"],
-        suggestions: ["Add a human subject", "Include location tag", "Use relevant hashtags"],
+        estimatedScore: 0.78,
+        estimatedLikes: 10,
+        drivers: ["color palette", "subject clarity"],
+        suggestions: ["Add a human subject", "Include location tag"],
       },
-      meta: {
-        language: "en",
-        generatedAt: itemDate.toISOString(),
+      meta: { language: "en", generatedAt: new Date().toISOString() },
+    });
+  }),
+
+  http.get(`${API_BASE_URL}/generate/history`, ({ request }) => {
+    const auth = requireBearerAuth(request);
+    if (auth instanceof Response) return auth;
+
+    const url = new URL(request.url);
+    const limit = clampHistoryLimit(url.searchParams.get("limit"));
+    const cursor = url.searchParams.get("cursor");
+
+    const allItems = Array.from({ length: 50 }, (_, i) => ({
+      id: `hist_${String(i + 1).padStart(3, "0")}`,
+      fileKey: `users/123/posts/foto-unik-${i + 1}.jpg`,
+      imageUrl: `https://mock-bucket.s3.amazonaws.com/users/123/posts/foto-unik-${i + 1}.jpg`,
+      engagement: {
+        estimatedScore: Number((0.75 + ((i + 1) % 20) * 0.01).toFixed(2)),
       },
-    };
+      createdAt: new Date(
+        new Date("2025-12-03T10:00:00Z").getTime() - i * 60 * 60 * 1000
+      ).toISOString(),
+    }));
 
-    // 7. Build and return the response
-    const response = {
-      item: detailedItem,
-    };
+    let startIndex = 0;
+    if (cursor) {
+      const cursorIndex = allItems.findIndex((item) => item.id === cursor);
+      if (cursorIndex !== -1) {
+        startIndex = cursorIndex + 1;
+      }
+    }
 
-    return HttpResponse.json(response);
+    const paginatedItems = allItems.slice(startIndex, startIndex + limit);
+    const hasNextPage = startIndex + limit < allItems.length;
+    const nextCursor = hasNextPage
+      ? (paginatedItems[paginatedItems.length - 1]?.id ?? null)
+      : null;
+
+    return HttpResponse.json({
+      items: paginatedItems,
+      pageInfo: {
+        limit,
+        nextCursor,
+        hasNextPage,
+      },
+    });
+  }),
+
+  http.get(`${API_BASE_URL}/generate/history/:id`, ({ params, request }) => {
+    const auth = requireBearerAuth(request);
+    if (auth instanceof Response) return auth;
+
+    const { id } = params;
+
+    if (!id || typeof id !== "string" || !id.startsWith("hist_")) {
+      return apiError(400, "Invalid history ID", "VALIDATION_FAILED");
+    }
+
+    const itemNumber = Number.parseInt(id.replace("hist_", ""), 10);
+    if (Number.isNaN(itemNumber) || itemNumber < 1 || itemNumber > 50) {
+      return apiError(404, "Not Found", "NOT_FOUND");
+    }
+
+    const baseDate = new Date("2025-12-03T10:00:00Z");
+    const itemDate = new Date(baseDate.getTime() - (itemNumber - 1) * 60 * 60 * 1000);
+    const fileKey = `users/123/posts/foto-unik-${itemNumber}.jpg`;
+
+    return HttpResponse.json({
+      item: {
+        id,
+        fileKey,
+        imageUrl: `https://mock-bucket.s3.amazonaws.com/${fileKey}`,
+        curation: {
+          isAppropriate: true,
+          labels: ["outdoor", "landscape", "nature"],
+          risk: "low",
+          notes: "No sensitive content detected.",
+        },
+        caption: {
+          text: `Sunset hues over the quiet coastline - Image ${itemNumber}.`,
+          alternatives: [
+            `Golden hour by the sea - Image ${itemNumber}.`,
+            `A calm evening embracing the shore - Image ${itemNumber}.`,
+          ],
+        },
+        songs: [
+          {
+            title: "Ocean Eyes",
+            artist: "Billie Eilish",
+            reason: "Calm coastal vibe",
+          },
+          {
+            title: "Sunset Lover",
+            artist: "Petit Biscuit",
+            reason: "Warm sunset mood",
+          },
+        ],
+        topics: [
+          { topic: "Travel", confidence: 0.94 },
+          { topic: "Photography", confidence: 0.89 },
+          { topic: "Nature", confidence: 0.87 },
+        ],
+        engagement: {
+          estimatedScore: Number((0.75 + (itemNumber % 20) * 0.01).toFixed(2)),
+          estimatedLikes: 10 + itemNumber,
+          drivers: ["color palette", "subject clarity", "composition"],
+          suggestions: [
+            "Add a human subject",
+            "Include location tag",
+            "Use relevant hashtags",
+          ],
+        },
+        meta: {
+          language: "en",
+          generatedAt: itemDate.toISOString(),
+        },
+      },
+    });
   }),
 ];

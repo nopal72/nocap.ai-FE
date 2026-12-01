@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import axios from "axios";
 import { apiClient } from "@/lib/api-client";
+import { formatApiErrorMessage, parseApiError } from "@/lib/api-error";
 
 /**
  * Type definitions based on the API contract for detailed history.
@@ -10,9 +10,9 @@ import { apiClient } from "@/lib/api-client";
 export interface DetailedHistoryItem {
   id: string;
   fileKey: string;
-  accessUrl: string;
-  tasks: string[];
-  imageUrl: string;
+  accessUrl?: string;
+  tasks?: string[];
+  imageUrl?: string;
   curation: {
     isAppropriate: boolean;
     labels: string[];
@@ -34,6 +34,7 @@ export interface DetailedHistoryItem {
   }>;
   engagement: {
     estimatedScore: number;
+    estimatedLikes?: number;
     drivers: string[];
     suggestions: string[];
   };
@@ -77,11 +78,8 @@ export const useHistoryDetail = (historyId?: string) => {
       setItem(detailedItem);
       setStatus("success");
     } catch (err: unknown) {
-      const errorMessage =
-        axios.isAxiosError(err) && typeof err.response?.data?.message === "string"
-          ? err.response.data.message
-          : "Failed to fetch history detail.";
-      setError(errorMessage);
+      const parsed = parseApiError(err);
+      setError(formatApiErrorMessage(parsed) || "Failed to fetch history detail.");
       setStatus("error");
     }
   }, []);

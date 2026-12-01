@@ -14,7 +14,15 @@ export default function AnalyzePage() {
   const [preview, setPreview] = useState<string | null>(null);
   const { isLoading } = useAuth();
 
-  const { generateAnalysis, loadingState, uploadProgress, error } = useImageAnalysis();
+  const {
+    generateAnalysis,
+    loadingState,
+    uploadProgress,
+    error,
+    apiError,
+    cooldownSeconds,
+    isRateLimited,
+  } = useImageAnalysis();
 
   // Check authentication on mount
   // useEffect(() => {
@@ -82,7 +90,7 @@ export default function AnalyzePage() {
   };
 
   const handleAnalyzeClick = () => {
-    if (selectedFile) {
+    if (selectedFile && !isRateLimited) {
       generateAnalysis(selectedFile).then(() => {
         // After analysis is successful, you might want to redirect
         // For now, we'll rely on the hook's state to show results
@@ -143,13 +151,14 @@ export default function AnalyzePage() {
             </div>
 
             {/* Action Button & Status */}
-            <div className="flex h-20 flex-col items-center justify-center">
-              {loadingState === "idle" && selectedFile && (
+            <div className="flex min-h-20 flex-col items-center justify-center">
+              {(loadingState === "idle" || loadingState === "error") && selectedFile && (
                 <button
                   onClick={handleAnalyzeClick}
-                  className="mb-4 rounded-full bg-cyan-400 px-8 py-3 font-bold text-slate-900 transition hover:bg-cyan-300"
+                  disabled={isRateLimited}
+                  className="mb-4 rounded-full bg-cyan-400 px-8 py-3 font-bold text-slate-900 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-gray-600 disabled:text-gray-300"
                 >
-                  Analyze Now
+                  {isRateLimited ? `Wait ${cooldownSeconds}s...` : "Analyze Now"}
                 </button>
               )}
 
@@ -177,7 +186,19 @@ export default function AnalyzePage() {
                 <p className="text-green-400">Analysis complete! Redirecting...</p>
               )}
 
-              {error && <p className="text-red-500">Error: {error}</p>}
+              {isRateLimited ? (
+                <div className="space-y-1 text-amber-400">
+                  <p>
+                    Too many requests. Please wait{" "}
+                    <span className="font-semibold">{cooldownSeconds}s</span> before trying again.
+                  </p>
+                  {apiError?.hint && (
+                    <p className="text-sm text-amber-300/80">{apiError.hint}</p>
+                  )}
+                </div>
+              ) : (
+                error && <p className="text-red-500">{error}</p>
+              )}
             </div>
           </div>
         </div>

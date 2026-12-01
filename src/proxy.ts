@@ -13,7 +13,10 @@ function matchesRoute(pathname: string, route: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get("auth_token")?.value;
+  const token =
+    request.cookies.get("auth_token")?.value ??
+    request.cookies.get("better-auth.session_token")?.value ??
+    request.cookies.get("__Secure-better-auth.session_token")?.value;
   const isAuthenticated = Boolean(token);
 
   const isProtected = PROTECTED_ROUTES.some((route) => matchesRoute(pathname, route));
