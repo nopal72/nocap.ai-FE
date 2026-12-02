@@ -1,9 +1,4 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/gradient.svg?title=NOCAP.AI&subtitle=See%20beyond%20the%20likes%20with%20AI&logo=nextdotjs&mode=dark&theme=zinc" />
-    <img alt="NOCAP.AI" src="https://shieldcn.dev/header/gradient.svg?title=NOCAP.AI&subtitle=See%20beyond%20the%20likes%20with%20AI&logo=nextdotjs&mode=light&theme=zinc" />
-  </picture>
-</p>
+# NOCAP.AI
 
 <p align="center">
   <a href="https://github.com/nopal72/nocap.ai-FE/stargazers">
@@ -37,7 +32,7 @@
 
 ---
 
-## ✨ Fitur Utama
+## Fitur Utama
 
 - **Dual Core Engine**
   - **AI Copywriter**: Menghasilkan caption menarik secara instan berbasis analisis psikologis untuk mendorong interaksi.
@@ -50,7 +45,7 @@
 
 ---
 
-## 🚀 Teknologi
+## Teknologi
 
 - **Framework**: Next.js 16 (App Router, Turbopack)
 - **Bahasa**: TypeScript
@@ -80,7 +75,7 @@ Alur import satu arah: `shared → features → app`. Tidak ada barrel `index.ts
 
 ---
 
-## 🛠️ Menjalankan Proyek Secara Lokal
+## Menjalankan Proyek Secara Lokal
 
 ### Prasyarat
 
