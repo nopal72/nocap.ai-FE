@@ -5,10 +5,18 @@ import { getMockAuthSessionOverride } from "./session-store";
 import user from "./data/userData.json";
 
 const API_BASE_URL = env.PUBLIC_BACKEND_URL;
-const API_PREFIXES = Array.from(new Set(["/api/proxy", ...(API_BASE_URL ? [API_BASE_URL] : [])]));
-const AUTH_PREFIXES = Array.from(
-  new Set(["/api/auth", `${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`])
-);
+
+/**
+ * Handlers only match the absolute backend origin. In the browser, all API
+ * traffic goes through the same-origin BFF (`/api/proxy/...`), where the
+ * HttpOnly session cookie is not readable by the service worker. Letting those
+ * requests reach the BFF keeps a single source of truth: the Node MSW server
+ * (see `src/instrumentation.ts`) handles the outgoing backend fetch with the
+ * cookie that the BFF forwards. The browser worker only mocks requests that
+ * bypass the BFF, such as the pre-signed S3 upload.
+ */
+const API_PREFIXES = API_BASE_URL ? [API_BASE_URL] : [];
+const AUTH_PREFIXES = API_BASE_URL ? [`${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`] : [];
 
 const SESSION_COOKIE_KEYS = [
   "better-auth.session_token=",
