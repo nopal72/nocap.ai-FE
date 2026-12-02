@@ -79,16 +79,32 @@ export function LandingView() {
         {/* Mobile Menu Dropdown */}
         {isMobile && isMenuOpen && (
           <div className="mt-4 flex flex-col gap-4 border-t border-gray-700 pt-4">
-            <a href="#home" className="text-white transition hover:text-cyan-400">
+            <a
+              href="#home"
+              onClick={() => setIsMenuOpen(false)}
+              className="text-white transition hover:text-cyan-400"
+            >
               HOME
             </a>
-            <a href="#feature" className="text-white transition hover:text-cyan-400">
+            <a
+              href="#feature"
+              onClick={() => setIsMenuOpen(false)}
+              className="text-white transition hover:text-cyan-400"
+            >
               FEATURE
             </a>
-            <a href="#work" className="text-white transition hover:text-cyan-400">
+            <a
+              href="#work"
+              onClick={() => setIsMenuOpen(false)}
+              className="text-white transition hover:text-cyan-400"
+            >
               HOW IT WORK
             </a>
-            <a href="#analyze" className="text-white transition hover:text-cyan-400">
+            <a
+              href="#analyze"
+              onClick={() => setIsMenuOpen(false)}
+              className="text-white transition hover:text-cyan-400"
+            >
               ANALYZE
             </a>
             {!isAuthenticated && (
