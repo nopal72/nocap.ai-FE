@@ -103,6 +103,15 @@ export async function handleBffProxy(
     headers.set("Authorization", incomingAuth);
   }
 
+  // better-auth validates the Origin on mutating requests once cookies are
+  // present. Server-side fetch does not add one, so forward the browser origin
+  // (or the BFF origin when the browser sent `Origin: null`).
+  const incomingOrigin = request.headers.get("origin");
+  headers.set(
+    "Origin",
+    incomingOrigin && incomingOrigin !== "null" ? incomingOrigin : request.nextUrl.origin
+  );
+
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const rawBody = hasBody ? await request.arrayBuffer() : undefined;
 

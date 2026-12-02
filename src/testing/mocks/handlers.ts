@@ -16,6 +16,13 @@ const SESSION_COOKIE_KEYS = [
   "auth_token=",
 ] as const;
 
+// The mock runs over plain HTTP locally, so it uses the non-`__Secure-` cookie
+// name. The BFF forwards this header to the frontend origin, which lets the
+// route guard and DAL see a real session right after sign-in.
+const MOCK_SESSION_COOKIE =
+  "better-auth.session_token=mock-session; Path=/; HttpOnly; SameSite=Lax";
+const EXPIRED_MOCK_SESSION_COOKIE = "better-auth.session_token=; Path=/; Max-Age=0; SameSite=Lax";
+
 let mockSessionActive = false;
 
 const ACCEPTED_IMAGE_MIME_TYPES = new Set([
@@ -114,7 +121,7 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
     }
 
     mockSessionActive = true;
-    return HttpResponse.json(user);
+    return HttpResponse.json(user, { headers: { "Set-Cookie": MOCK_SESSION_COOKIE } });
   }),
 
   http.post(`${prefix}/sign-up/email`, async ({ request }) => {
@@ -147,7 +154,7 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
           updatedAt: now,
         },
       },
-      { status: 201 }
+      { status: 201, headers: { "Set-Cookie": MOCK_SESSION_COOKIE } }
     );
   }),
 
@@ -182,7 +189,10 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
 
   http.post(`${prefix}/sign-out`, () => {
     mockSessionActive = false;
-    return HttpResponse.json({ success: true });
+    return HttpResponse.json(
+      { success: true },
+      { headers: { "Set-Cookie": EXPIRED_MOCK_SESSION_COOKIE } }
+    );
   }),
 
   http.get(`${prefix}/get-session`, ({ request }) => {
