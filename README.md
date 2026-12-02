@@ -1,6 +1,10 @@
 # NOCAP.AI
 
 <p align="center">
+  <img src="logo-dark.webp" alt="NOCAP.AI logo" width="160" />
+</p>
+
+<p align="center">
   <a href="https://github.com/nopal72/nocap.ai-FE/stargazers">
     <img src="https://shieldcn.dev/github/stars/nopal72/nocap.ai-FE.svg?variant=secondary" alt="GitHub stars" />
   </a>
