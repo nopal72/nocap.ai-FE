@@ -30,7 +30,7 @@ NOCAP.AI adalah sebuah platform berbasis web yang memanfaatkan kecerdasan buatan
 - **Ikon**: Lucide React
 - **Animasi**: Canvas API kustom untuk efek partikel.
 - **Manajemen State Sederhana**: React Hooks (`useState`, `useEffect`)
-- **Autentikasi**: Better Auth dengan session cookie HttpOnly lewat BFF proxy
+- **Autentikasi**: Better Auth dengan session cookie HttpOnly lewat BFF proxy; BFF memutar ulang session token sebagai `Authorization: Bearer` sesuai API contract
 - **HTTP Client**: Axios
 - **API Mocking (Development)**: MSW (Mock Service Worker) untuk simulasi API.
 

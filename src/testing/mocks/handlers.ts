@@ -18,10 +18,10 @@ const API_BASE_URL = env.PUBLIC_BACKEND_URL;
 const API_PREFIXES = API_BASE_URL ? [API_BASE_URL] : [];
 const AUTH_PREFIXES = API_BASE_URL ? [`${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`] : [];
 
-const SESSION_COOKIE_KEYS = [
-  "better-auth.session_token=",
-  "__Secure-better-auth.session_token=",
-  "auth_token=",
+const SESSION_COOKIE_NAMES = [
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+  "auth_token",
 ] as const;
 
 // The mock runs over plain HTTP locally, so it uses the non-`__Secure-` cookie
@@ -30,6 +30,12 @@ const SESSION_COOKIE_KEYS = [
 const MOCK_SESSION_COOKIE =
   "better-auth.session_token=mock-session; Path=/; HttpOnly; SameSite=Lax";
 const EXPIRED_MOCK_SESSION_COOKIE = "better-auth.session_token=; Path=/; Max-Age=0; SameSite=Lax";
+
+// Mirrors the contract: sign-in/sign-up expose the session token in the
+// `set-auth-token` response header. The BFF stores it and replays it as a
+// bearer token for feature routes.
+const MOCK_SESSION_TOKEN = user.token;
+const MOCK_SIGN_UP_SESSION_TOKEN = "MOCK_SESSION_JWT_TOKEN";
 
 let mockSessionActive = false;
 
@@ -78,7 +84,13 @@ function getBearerToken(request: Request): string | null {
 function hasSessionCookie(request: Request): boolean {
   const cookieHeader = request.headers.get("Cookie");
   if (!cookieHeader) return false;
-  return SESSION_COOKIE_KEYS.some((key) => cookieHeader.includes(key));
+
+  return cookieHeader.split(";").some((pair) => {
+    const [rawName, ...rest] = pair.trim().split("=");
+    const name = rawName?.trim();
+    const value = rest.join("=").trim();
+    return value.length > 0 && (SESSION_COOKIE_NAMES as readonly string[]).includes(name ?? "");
+  });
 }
 
 function isMockSessionActive(): boolean {
@@ -86,6 +98,10 @@ function isMockSessionActive(): boolean {
   return override !== null ? override : mockSessionActive;
 }
 
+/**
+ * Session routes accept either the cookie or a bearer token, matching the
+ * Better Auth contract.
+ */
 function requireAuth(request: Request): Response | string {
   const token = getBearerToken(request);
   if (token) return token;
@@ -94,6 +110,18 @@ function requireAuth(request: Request): Response | string {
   if (isMockSessionActive()) return "mock-session";
 
   return apiError(401, "Unauthorized", "AUTH_REQUIRED");
+}
+
+/**
+ * Feature routes require `Authorization: Bearer <session token>` per the API
+ * contract. The BFF obtains the token from the sign-in response and attaches
+ * it automatically, so local behavior mirrors the deployed backend.
+ */
+function requireBearer(request: Request): Response | string {
+  const token = getBearerToken(request);
+  if (token) return token;
+
+  return apiError(401, "Unauthorized", "AUTH_REQUIRED", "Missing bearer session token");
 }
 
 function isRateLimited(key: string): boolean {
@@ -129,7 +157,12 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
     }
 
     mockSessionActive = true;
-    return HttpResponse.json(user, { headers: { "Set-Cookie": MOCK_SESSION_COOKIE } });
+    return HttpResponse.json(user, {
+      headers: {
+        "Set-Cookie": MOCK_SESSION_COOKIE,
+        "set-auth-token": MOCK_SESSION_TOKEN,
+      },
+    });
   }),
 
   http.post(`${prefix}/sign-up/email`, async ({ request }) => {
@@ -151,7 +184,7 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
     const now = new Date().toISOString();
     return HttpResponse.json(
       {
-        token: "MOCK_SESSION_JWT_TOKEN",
+        token: MOCK_SIGN_UP_SESSION_TOKEN,
         user: {
           id: `usr_${Math.random().toString(36).substring(2, 9)}`,
           email: newUserRequest.email,
@@ -162,7 +195,13 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
           updatedAt: now,
         },
       },
-      { status: 201, headers: { "Set-Cookie": MOCK_SESSION_COOKIE } }
+      {
+        status: 201,
+        headers: {
+          "Set-Cookie": MOCK_SESSION_COOKIE,
+          "set-auth-token": MOCK_SIGN_UP_SESSION_TOKEN,
+        },
+      }
     );
   }),
 
@@ -177,22 +216,29 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
     }
 
     mockSessionActive = true;
-    mockSessionActive = true;
     const now = new Date().toISOString();
-    return HttpResponse.json({
-      token: "JWT_OR_SESSION_TOKEN",
-      user: {
-        id: user.user.id,
-        name: user.user.name,
-        email: "jane@example.com",
-        emailVerified: true,
-        image: user.user.image,
-        createdAt: now,
-        updatedAt: now,
+    return HttpResponse.json(
+      {
+        token: MOCK_SESSION_TOKEN,
+        user: {
+          id: user.user.id,
+          name: user.user.name,
+          email: "jane@example.com",
+          emailVerified: true,
+          image: user.user.image,
+          createdAt: now,
+          updatedAt: now,
+        },
+        url: body.callbackURL || "/dashboard",
+        redirect: true,
       },
-      url: body.callbackURL || "/dashboard",
-      redirect: false,
-    });
+      {
+        headers: {
+          "Set-Cookie": MOCK_SESSION_COOKIE,
+          "set-auth-token": MOCK_SESSION_TOKEN,
+        },
+      }
+    );
   }),
 
   http.post(`${prefix}/sign-out`, () => {
@@ -204,13 +250,10 @@ const authHandlers = AUTH_PREFIXES.flatMap((prefix) => [
   }),
 
   http.get(`${prefix}/get-session`, ({ request }) => {
+    const auth = requireAuth(request);
+    if (auth instanceof Response) return auth;
+
     const bearerToken = getBearerToken(request);
-    const hasCookie = hasSessionCookie(request);
-
-    if (!bearerToken && !hasCookie && !isMockSessionActive()) {
-      return apiError(401, "Unauthorized", "AUTH_REQUIRED");
-    }
-
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
@@ -236,7 +279,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
   // =================================================================
 
   http.post(`${prefix}/image/get-presign-url`, async ({ request }) => {
-    const auth = requireAuth(request);
+    const auth = requireBearer(request);
     if (auth instanceof Response) return auth;
 
     const { contentType, fileName, fileSize } = (await request.json().catch(() => ({}))) as {
@@ -274,7 +317,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
   }),
 
   http.post(`${prefix}/image/get-access-url`, async ({ request }) => {
-    const auth = requireAuth(request);
+    const auth = requireBearer(request);
     if (auth instanceof Response) return auth;
 
     const { fileKey } = (await request.json().catch(() => ({}))) as {
@@ -299,7 +342,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
   // =================================================================
 
   http.post(`${prefix}/generate/from-image`, async ({ request }) => {
-    const auth = requireAuth(request);
+    const auth = requireBearer(request);
     if (auth instanceof Response) return auth;
 
     const { fileKey } = (await request.json().catch(() => ({}))) as {
@@ -365,7 +408,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
   }),
 
   http.get(`${prefix}/generate/history`, ({ request }) => {
-    const auth = requireAuth(request);
+    const auth = requireBearer(request);
     if (auth instanceof Response) return auth;
 
     const url = new URL(request.url);
@@ -407,7 +450,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
   }),
 
   http.get(`${prefix}/generate/history/:id`, ({ params, request }) => {
-    const auth = requireAuth(request);
+    const auth = requireBearer(request);
     if (auth instanceof Response) return auth;
 
     const { id } = params;

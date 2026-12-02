@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/config/env";
+import {
+  SESSION_TOKEN_COOKIE,
+  serializeExpiredSessionTokenCookie,
+  serializeSessionTokenCookie,
+} from "@/lib/session-token";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -31,6 +36,31 @@ function readSetCookies(headers: Headers): string[] {
   return single ? [single] : [];
 }
 
+function isSecureRequest(request: NextRequest): boolean {
+  return (
+    request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https"
+  );
+}
+
+/**
+ * Extracts a session token from a JSON response body. This is a fallback for
+ * backends that expose the token in the payload instead of the
+ * `set-auth-token` header.
+ */
+function readTokenFromJson(body: ArrayBuffer | null, contentType: string | null): string | null {
+  if (!body || body.byteLength === 0) return null;
+  if (!contentType?.toLowerCase().includes("application/json")) return null;
+
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(body)) as { token?: unknown };
+    return typeof parsed.token === "string" && parsed.token.trim().length > 0
+      ? parsed.token.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Copies backend cookies to the frontend origin. `Domain` is stripped because
  * the backend domain must not own cookies set by the BFF. On plain HTTP the
@@ -43,7 +73,7 @@ function forwardSetCookies(
   request: NextRequest,
   responseHeaders: Headers
 ): void {
-  const isHttps = request.nextUrl.protocol === "https:";
+  const isHttps = isSecureRequest(request);
 
   for (const rawCookie of readSetCookies(backendResponse.headers)) {
     let cookie = rawCookie.replace(/;\s*domain=[^;]*/gi, "");
@@ -80,7 +110,15 @@ export async function handleBffProxy(
   const baseUrl = env.BACKEND_URL.replace(/\/+$/, "");
   const targetUrl = `${baseUrl}/${path.join("/")}${request.nextUrl.search}`;
 
+  const isAuthRoute = path[0] === "api" && path[1] === "auth";
+  const isSignOutRoute = isAuthRoute && path[2] === "sign-out";
+  const isSessionIssuingRoute =
+    isAuthRoute &&
+    ((path[2] === "sign-in" && (path[3] === "email" || path[3] === "social")) ||
+      (path[2] === "sign-up" && path[3] === "email"));
+
   const cookieStore = await cookies();
+  const sessionToken = cookieStore.get(SESSION_TOKEN_COOKIE)?.value;
   const cookieHeader =
     cookieStore
       .getAll()
@@ -98,9 +136,15 @@ export async function handleBffProxy(
     headers.set("Cookie", cookieHeader);
   }
 
+  // Feature routes require `Authorization: Bearer <session token>` per the API
+  // contract. The token is kept server-side in an HttpOnly cookie, so the
+  // browser never handles it. Auth routes keep using the session cookie, which
+  // Better Auth accepts as well. An explicit client header still wins.
   const incomingAuth = request.headers.get("authorization");
   if (incomingAuth) {
     headers.set("Authorization", incomingAuth);
+  } else if (sessionToken && !isAuthRoute) {
+    headers.set("Authorization", `Bearer ${sessionToken}`);
   }
 
   // better-auth validates the Origin on mutating requests once cookies are
@@ -149,6 +193,21 @@ export async function handleBffProxy(
 
   const isNullBodyStatus = backendResponse.status === 204 || backendResponse.status === 304;
   const responseBody = isNullBodyStatus ? null : await backendResponse.arrayBuffer();
+
+  // Persist the Better Auth session token issued on sign-in/sign-up so later
+  // feature requests can be authorized with a bearer token.
+  const issuedToken =
+    backendResponse.headers.get("set-auth-token")?.trim() ||
+    (isSessionIssuingRoute ? readTokenFromJson(responseBody, responseContentType) : null);
+  const secure = isSecureRequest(request);
+
+  if (issuedToken) {
+    responseHeaders.append("Set-Cookie", serializeSessionTokenCookie(issuedToken, secure));
+  }
+
+  if (isSignOutRoute) {
+    responseHeaders.append("Set-Cookie", serializeExpiredSessionTokenCookie(secure));
+  }
 
   return new NextResponse(responseBody, {
     status: backendResponse.status,

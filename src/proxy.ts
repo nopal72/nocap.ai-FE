@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { SESSION_TOKEN_COOKIE } from "@/lib/session-token";
 
 // Routes that require an authenticated session. This is a cheap UX guard based
 // on cookie presence only. The real session validation lives in the server-side
@@ -13,6 +14,7 @@ function matchesRoute(pathname: string, route: string) {
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSessionCookie = Boolean(
+    request.cookies.get(SESSION_TOKEN_COOKIE)?.value ??
     request.cookies.get("auth_token")?.value ??
     request.cookies.get("better-auth.session_token")?.value ??
     request.cookies.get("__Secure-better-auth.session_token")?.value

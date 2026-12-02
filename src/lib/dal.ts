@@ -2,8 +2,16 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { env } from "@/config/env";
+import { SESSION_TOKEN_COOKIE } from "@/lib/session-token";
 
 const SESSION_COOKIE_NAMES = [
+  SESSION_TOKEN_COOKIE,
+  "auth_token",
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+] as const;
+
+const BACKEND_SESSION_COOKIE_NAMES = [
   "auth_token",
   "better-auth.session_token",
   "__Secure-better-auth.session_token",
@@ -35,9 +43,20 @@ export const getServerAuthStatus = cache(async (): Promise<ServerAuthStatus> => 
     return { isAuthenticated: false };
   }
 
+  const sessionToken = cookieStore.get(SESSION_TOKEN_COOKIE)?.value;
+  const hasBackendSessionCookie = BACKEND_SESSION_COOKIE_NAMES.some((name) =>
+    Boolean(cookieStore.get(name)?.value)
+  );
+  const headers: Record<string, string> = { cookie: cookieHeader };
+  if (sessionToken && !hasBackendSessionCookie) {
+    // Fallback for sessions that only carry the BFF token cookie; Better Auth
+    // accepts either the cookie or a bearer token on this route.
+    headers.authorization = `Bearer ${sessionToken}`;
+  }
+
   try {
     const response = await fetch(`${env.BACKEND_URL}/api/auth/get-session`, {
-      headers: { cookie: cookieHeader },
+      headers,
       cache: "no-store",
     });
 
