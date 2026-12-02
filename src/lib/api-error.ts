@@ -98,8 +98,7 @@ export function parseApiError(error: unknown): ParsedApiError {
         typeof body.message === "string" && body.message.length > 0
           ? body.message
           : statusText || error.message || "An error occurred during the request.";
-      const hint =
-        typeof body.hint === "string" && body.hint.length > 0 ? body.hint : undefined;
+      const hint = typeof body.hint === "string" && body.hint.length > 0 ? body.hint : undefined;
 
       const isRateLimited = status === 429 || code === "RATE_LIMITED";
       const retryAfterSeconds = isRateLimited
@@ -156,8 +155,7 @@ export function attachErrorInterceptor(client: AxiosInstance): void {
     (response) => response,
     (error: unknown) => {
       if (axios.isAxiosError(error)) {
-        (error as unknown as Record<string, unknown>)[PARSED_ERROR_KEY] =
-          parseApiError(error);
+        (error as unknown as Record<string, unknown>)[PARSED_ERROR_KEY] = parseApiError(error);
       }
       return Promise.reject(error);
     }

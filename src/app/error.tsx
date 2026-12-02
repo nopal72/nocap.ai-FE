@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorFallback } from "@/components/feedback/ErrorFallback";
+import { ErrorFallback } from "@/components/feedback/error-fallback";
 
 export default function GlobalError({
   error,

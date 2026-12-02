@@ -1,14 +1,12 @@
 import { createAuthClient } from "better-auth/client";
-import { env } from "@/config/env";
 
-const baseURL =
-  env.NEXT_PUBLIC_BETTER_AUTH_URL ||
-  env.NEXT_PUBLIC_BASE_URL ||
-  undefined;
-
+/**
+ * All auth traffic goes through the same-origin BFF proxy so the session cookie
+ * is stored for the frontend origin instead of the backend origin. The proxy
+ * forwards `/api/proxy/api/auth/*` to `${BACKEND_URL}/api/auth/*`.
+ */
 export const authClient = createAuthClient({
-  ...(baseURL ? { baseURL } : {}),
-  basePath: "/api/auth",
+  basePath: "/api/proxy/api/auth",
   fetchOptions: {
     credentials: "include",
   },

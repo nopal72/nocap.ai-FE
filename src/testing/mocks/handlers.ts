@@ -1,19 +1,13 @@
 import { http, HttpResponse } from "msw";
 import { env } from "@/config/env";
-import { getMockAuthSessionOverride } from "../test-helpers";
+import { getMockAuthSessionOverride } from "./session-store";
 
 import user from "./data/userData.json";
 
-const API_BASE_URL = env.NEXT_PUBLIC_BASE_URL;
-const API_PREFIXES = Array.from(
-  new Set(["/api/proxy", ...(API_BASE_URL ? [API_BASE_URL] : [])])
-);
+const API_BASE_URL = env.PUBLIC_BACKEND_URL;
+const API_PREFIXES = Array.from(new Set(["/api/proxy", ...(API_BASE_URL ? [API_BASE_URL] : [])]));
 const AUTH_PREFIXES = Array.from(
-  new Set([
-    "/api/auth",
-    `${API_BASE_URL}/auth`,
-    `${API_BASE_URL}/api/auth`,
-  ])
+  new Set(["/api/auth", `${API_BASE_URL}/auth`, `${API_BASE_URL}/api/auth`])
 );
 
 const SESSION_COOKIE_KEYS = [
@@ -227,9 +221,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
     const auth = requireAuth(request);
     if (auth instanceof Response) return auth;
 
-    const { contentType, fileName, fileSize } = (await request
-      .json()
-      .catch(() => ({}))) as {
+    const { contentType, fileName, fileSize } = (await request.json().catch(() => ({}))) as {
       contentType?: string;
       fileName?: string;
       fileSize?: number;
@@ -325,10 +317,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
       },
       caption: {
         text: "Sunset hues over the quiet coastline.",
-        alternatives: [
-          "Golden hour by the sea.",
-          "A calm evening embracing the shore.",
-        ],
+        alternatives: ["Golden hour by the sea.", "A calm evening embracing the shore."],
       },
       songs: [
         {
@@ -387,9 +376,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
 
     const paginatedItems = allItems.slice(startIndex, startIndex + limit);
     const hasNextPage = startIndex + limit < allItems.length;
-    const nextCursor = hasNextPage
-      ? (paginatedItems[paginatedItems.length - 1]?.id ?? null)
-      : null;
+    const nextCursor = hasNextPage ? (paginatedItems[paginatedItems.length - 1]?.id ?? null) : null;
 
     return HttpResponse.json({
       items: paginatedItems,
@@ -459,11 +446,7 @@ const apiHandlers = API_PREFIXES.flatMap((prefix) => [
           estimatedScore: Number((0.75 + (itemNumber % 20) * 0.01).toFixed(2)),
           estimatedLikes: 10 + itemNumber,
           drivers: ["color palette", "subject clarity", "composition"],
-          suggestions: [
-            "Add a human subject",
-            "Include location tag",
-            "Use relevant hashtags",
-          ],
+          suggestions: ["Add a human subject", "Include location tag", "Use relevant hashtags"],
         },
         meta: {
           language: "en",

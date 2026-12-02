@@ -23,15 +23,31 @@ NOCAP.AI adalah sebuah platform berbasis web yang memanfaatkan kecerdasan buatan
 
 ## 🚀 Teknologi yang Digunakan
 
-- **Framework**: Next.js 14 (dengan App Router)
+- **Framework**: Next.js 16 (App Router, Turbopack)
 - **Bahasa**: TypeScript
-- **Styling**: Tailwind CSS
+- **Styling**: Tailwind CSS v4 + shadcn/ui
 - **Font**: Geist Sans & Geist Mono
 - **Ikon**: Lucide React
 - **Animasi**: Canvas API kustom untuk efek partikel.
 - **Manajemen State Sederhana**: React Hooks (`useState`, `useEffect`)
-- **Autentikasi**: Berbasis Cookie dengan js-cookie
+- **Autentikasi**: Better Auth dengan session cookie HttpOnly lewat BFF proxy
+- **HTTP Client**: Axios
 - **API Mocking (Development)**: MSW (Mock Service Worker) untuk simulasi API.
+
+### Struktur singkat
+
+```
+src/
+├── app/                 # Routing, layout, dan komposisi halaman (_components)
+├── components/          # Komponen shared (ui, feedback)
+├── config/              # Validasi environment
+├── features/            # Domain: auth, generate, history (api, components, hooks, types)
+├── hooks/               # Hook lintas feature
+├── lib/                 # API client, BFF proxy, DAL, utils
+└── testing/             # MSW handlers dan provider
+```
+
+Alur import satu arah: `shared → features → app`. Tidak ada barrel `index.ts` dan tidak ada import antar-feature.
 
 ---
 
@@ -43,34 +59,51 @@ Ikuti langkah-langkah berikut untuk menjalankan proyek ini di lingkungan pengemb
 
 Pastikan Anda telah menginstal:
 
-- Node.js (v18.x atau lebih baru)
-- pnpm (atau npm/yarn)
+- Node.js v24 atau lebih baru
+- npm 11 (repo memakai `package-lock.json`)
 
 ### Instalasi
 
 1.  **Clone repositori:**
 
     ```bash
-    git clone https://github.com/imphen/imphen.git
-    cd imphen
+    git clone https://github.com/nopal72/nocap.ai-FE.git
+    cd nocap.ai-FE
     ```
 
 2.  **Instal dependensi:**
+
     ```bash
-    pnpm install
+    npm install
     ```
+
+3.  **Siapkan environment:**
+    ```bash
+    cp .env.example .env.local
+    ```
+    Isi `BACKEND_URL` dan `NEXT_PUBLIC_BASE_URL` dengan URL backend. Jangan commit `.env.local`.
 
 ### Menjalankan Server Pengembangan
 
 Untuk memulai server pengembangan, jalankan perintah berikut:
 
 ```bash
-pnpm dev
+npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000) di browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Skrip
+
+```bash
+npm run dev          # development
+npm run build        # production build
+npm run start        # jalankan hasil build
+npm run lint         # ESLint
+npm run typecheck    # tsc --noEmit
+npm run format       # Prettier (tulis)
+npm run format:check # Prettier (cek)
+```
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

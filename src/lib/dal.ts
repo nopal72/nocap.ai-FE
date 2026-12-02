@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { env } from "@/config/env";
 
 const SESSION_COOKIE_NAMES = [
   "auth_token",
@@ -12,17 +13,46 @@ export interface ServerAuthStatus {
   isAuthenticated: boolean;
 }
 
+interface SessionResponse {
+  session?: unknown;
+  user?: unknown;
+}
+
 /**
- * Server-side Data Access Layer (DAL) helper to check authentication status
- * from request cookies without exposing raw token values to Client Components.
+ * Server-side Data Access Layer (DAL) helper. It validates the session against
+ * the backend instead of trusting the mere presence of a cookie. If the backend
+ * is unreachable, it falls back to cookie presence to avoid locking users out
+ * of the UI; the backend still authorizes every data request.
  */
 export const getServerAuthStatus = cache(async (): Promise<ServerAuthStatus> => {
   const cookieStore = await cookies();
-  const isAuthenticated = SESSION_COOKIE_NAMES.some((name) =>
-    Boolean(cookieStore.get(name)?.value)
-  );
+  const cookieHeader = cookieStore
+    .getAll()
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join("; ");
 
-  return { isAuthenticated };
+  if (!cookieHeader) {
+    return { isAuthenticated: false };
+  }
+
+  try {
+    const response = await fetch(`${env.BACKEND_URL}/api/auth/get-session`, {
+      headers: { cookie: cookieHeader },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return { isAuthenticated: false };
+    }
+
+    const data = (await response.json()) as SessionResponse;
+    return { isAuthenticated: Boolean(data?.session) };
+  } catch {
+    const hasSessionCookie = SESSION_COOKIE_NAMES.some((name) =>
+      Boolean(cookieStore.get(name)?.value)
+    );
+    return { isAuthenticated: hasSessionCookie };
+  }
 });
 
 /**
