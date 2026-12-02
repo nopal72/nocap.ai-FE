@@ -19,9 +19,6 @@
   <a href="https://nocap-ai-ten.vercel.app/">
     <img src="https://shieldcn.dev/badge/demo-live-22c55e.svg?variant=branded&logo=vercel&logoColor=white" alt="Live demo" />
   </a>
-  <a href="https://github.com/nopal72/nocap.ai-FE/blob/main/LICENSE">
-    <img src="https://shieldcn.dev/github/license/nopal72/nocap.ai-FE.svg?variant=secondary" alt="License" />
-  </a>
 </p>
 
 ## Tentang
