@@ -1,49 +1,16 @@
 import { createAuthClient } from "better-auth/client";
-import Cookies from "js-cookie";
 
-const baseURL =
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
-  process.env.NEXT_PUBLIC_BASE_URL ||
-  undefined;
-
+/**
+ * All auth traffic goes through the same-origin BFF proxy so the session cookie
+ * is stored for the frontend origin instead of the backend origin. The proxy
+ * forwards `/api/proxy/api/auth/*` to `${BACKEND_URL}/api/auth/*`.
+ */
 export const authClient = createAuthClient({
-  ...(baseURL ? { baseURL } : {}),
-  basePath: "/api/auth",
+  basePath: "/api/proxy/api/auth",
   fetchOptions: {
     credentials: "include",
   },
 });
-
-/**
- * Extracts a session bearer token from Better Auth response headers or payload.
- */
-export function extractAuthToken(
-  headers?: Headers | null,
-  data?: unknown
-): string | null {
-  const headerToken = headers?.get("set-auth-token");
-  if (headerToken && headerToken.trim().length > 0) {
-    return headerToken;
-  }
-
-  if (data && typeof data === "object" && "token" in data) {
-    const bodyToken = (data as { token?: unknown }).token;
-    if (typeof bodyToken === "string" && bodyToken.trim().length > 0) {
-      return bodyToken;
-    }
-  }
-
-  return null;
-}
-
-/**
- * Persists the auth token in the client cookie used by proxy middleware and API client.
- */
-export function persistAuthToken(token: string | null): void {
-  if (token) {
-    Cookies.set("auth_token", token, { path: "/" });
-  }
-}
 
 /**
  * Formats Better Auth or unexpected errors into a user-facing message.
